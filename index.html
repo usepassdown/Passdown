@@ -684,7 +684,7 @@ render();
 <style>#res .blank{border:3px dashed var(--blue)!important;background:none;padding:3.5rem 1.25rem}</style>
 <script>
 (()=>{const why=[["Notes from your own school","Learn from material that follows what your school actually teaches."],["Straight from your seniors","They sat in the same classes and know what trips people up."],["Look before you pay","See preview pages first, and report anything that seems off."],["No AI slop","Sellers confirm it is their own work, and you can report notes that are not."],["By students, for students","Built around how students at your school really study."]];
-const sec=document.createElement("section");sec.id="why";sec.setAttribute("aria-label","How we are different");
+const sec=document.createElement("section");sec.id="diff";sec.setAttribute("aria-label","How we are different");
 sec.innerHTML=`<h2>Why not just any notes site?</h2><p>Other platforms give you notes from anywhere. Passdown starts with your school.</p>${why.map(([t,d])=>`<div class="step"><b>${t}</b>${d}</div>`).join("")}`;
 document.getElementById("learn").before(sec)})();
 </script>
