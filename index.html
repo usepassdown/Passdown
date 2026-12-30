@@ -285,11 +285,11 @@ email=v=>{emailView(v);v.insertAdjacentHTML("beforeend",`<br><button class="link
  $("adm").onclick=()=>{Object.assign(s,{email:ADMIN,school:"Raffles Institution",type:"Junior college",level:"JC1",name:"Admin"});go(4)}};
 const enter=done;
 done=v=>{enter(v);const t=$("tabs");t.style.display="flex";
- [...t.children].find(b=>b.textContent==="Admin").hidden=!isAdmin;
- if(!$("out")){t.insertAdjacentHTML("beforeend",`<button id="out">Log out</button>`);$("out").onclick=()=>{t.style.display="none";$("bar").hidden=false;document.querySelector("main").className="";ready=false;s.email="";profile=null;chain=chain.then(()=>db.auth.signOut());go(0);$("land").style.display="";document.querySelector("main").style.display="none";scrollTo(0,0)}}};
+ [...t.children].find(b=>b.textContent==="Admin").hidden=s.email!==ADMIN;
+ if(!$("out")){t.insertAdjacentHTML("beforeend",`<button id="out">Log out</button>`);$("out").onclick=()=>{t.style.display="none";$("bar").hidden=false;document.querySelector("main").className="";s.email="";go(0);$("land").style.display="";document.querySelector("main").style.display="none";scrollTo(0,0)}}};
 const baseListing=listing;
 listing=n=>{baseListing(n);$("why").outerHTML=`<button class="link" id="rep0">Report this listing</button><div id="why" class="chips"></div>`;
- $("rep0").onclick=()=>{$("why").innerHTML=["Copied school materials or textbook","Not as described","AI slop","Something else"].map(r=>`<button class="chip">${r}</button>`).join("");
+ $("rep0").onclick=()=>{$("why").innerHTML=["Copied school materials or textbook","Not as described","Something else"].map(r=>`<button class="chip">${r}</button>`).join("");
   on("#why .chip",b=>{reports.push({n,why:b.textContent});$("why").innerHTML="<p>Report sent to the admin.</p>";$("rep0").remove()})}};
 dash=()=>{const mine=notes.filter(n=>n.mine&&!n.removed),count=n=>sales.filter(x=>x===n).length,total=sales.reduce((a,n)=>a+n.price,0),top=Math.max(1,...mine.map(n=>count(n)*n.price));
  view.innerHTML=`<h1>Nice to see you, ${esc(s.name.split(" ")[0])}</h1><div class="hero">Total earnings<b>S$${total}</b>before fees</div>
@@ -302,6 +302,7 @@ render();
 <script>
 email=signupEmail;
 let users={},store,requests=[],mode="signup";
+const dbp=new Promise(res=>{try{indexedDB.deleteDatabase("passdown");const r=indexedDB.open("passdown-demo",1);r.onupgradeneeded=()=>r.result.createObjectStore("k");r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
 function save(){if(s.step===4&&s.email){users[s.email]={pw:s.pw||users[s.email]?.pw,school:s.school,type:s.type,level:s.level,name:s.name};
   notes.forEach(n=>{if(n.mine&&!n.owner){n.owner=s.email;n.bytes=draft.bytes;n.buyers=[]}if(n.reviewed&&!n.reviewers.includes(s.email))n.reviewers.push(s.email)});
   lib.forEach(n=>{if(!n.buyers.includes(s.email)){n.buyers.push(s.email);sales.push(n)}})}
@@ -321,6 +322,9 @@ read=async n=>{view.innerHTML=`<h1>${esc(n.title)}</h1><button class="go" id="dl
    if(dl)await dl.save({filename,data});else{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;a.click()}
    err.textContent=""}catch(e){err.textContent="The download didn’t finish. Please try again."}}};
 document.addEventListener("click",()=>setTimeout(save,300));
+dbp.then(d=>{if(!d)return;const r=d.transaction("k").objectStore("k").get("all");r.onsuccess=()=>{store=d;const x=r.result;if(!x)return;
+ users=x.users;nid=x.nid;requests=x.requests||[];notes=x.notes.map(n=>({...n,prev:n.prev.map(u=>{const i=new Image();i.src=u;return i})}));
+ const by=id=>notes.find(n=>n.id===id);sales=x.sales.map(by);reports=x.reports.map(([id,why])=>({n:by(id),why}))}});
 render();
 </script>
 <style>
@@ -678,76 +682,5 @@ upload=()=>{plainUpload();const d=view.querySelector(".drop"),f=$("f");
 render();
 </script>
 <style>#res .blank{border:3px dashed var(--blue)!important;background:none;padding:3.5rem 1.25rem}</style>
-<script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>
-const db=supabase.createClient(CONFIG.url,CONFIG.key);
-let uid,profile,ready=false,isAdmin=false,chain=Promise.resolve();
-const known=new Map(),files={};
-const ok=async q=>{const{data,error}=await q;if(error)throw error;return data};
-const picture=u=>{const i=new Image();i.src=u;return i};
-async function load(){
- const[P,N,B,R,V,X]=await Promise.all(["p_profiles","p_notes","p_purchases","p_requests","p_reviews","p_reports"].map(t=>ok(db.from(t).select("*"))));
- const who=id=>id===uid?s.email:id;
- users={};P.forEach(p=>users[who(p.id)]=p);R.forEach(r=>users[r.email]=P.find(p=>p.id===r.buyer));
- known.clear();
- notes=N.map(x=>{const v=V.filter(r=>r.note_id===x.id),b=B.filter(r=>r.note_id===x.id);known.set("n"+x.id,1);if(x.removed)known.set("x"+x.id,1);
-  b.forEach(r=>known.set("b"+x.id+r.email,1));v.forEach(r=>known.set("v"+x.id+who(r.buyer),1));
-  return{id:x.id,owner:who(x.seller),school:x.school,sub:x.sub,level:x.level,year:x.year,price:+x.price,title:x.title,desc:x.descr,pages:x.pages,seller:x.seller_name,removed:x.removed,
-   prev:x.prev.map(picture),buyers:b.map(r=>r.email),reviews:v.map(r=>[r.body,0,r.name]),reviewers:v.map(r=>who(r.buyer)),bytes:files[x.id]}}).sort((a,b)=>b.id-a.id);
- const by=id=>notes.find(n=>n.id===id);
- sales=B.map(r=>by(r.note_id)).filter(n=>n&&n.owner===s.email);
- lib=notes.filter(n=>n.buyers.includes(s.email));prepare();
- requests=R.map(r=>{known.set("q"+r.note_id+r.email,r.status);return{id:r.note_id,buyer:r.email,uid:r.buyer,status:r.status}});
- reports=X.map(x=>{known.set("r"+x.id,x.id);return{rid:x.id,why:x.why,n:by(x.note_id)}});
- nid=Date.now();ready=true}
-async function push(){
- const once=async(k,v,job)=>{if(known.get(k)===v)return;await job(known.get(k));known.set(k,v)};
- for(const n of notes){
-  if(n.mine&&!n.owner)Object.assign(n,{owner:s.email,bytes:draft.bytes,buyers:[],reviewers:[]});
-  if(n.owner===s.email)await once("n"+n.id,1,async()=>{files[n.id]=n.bytes;
-   await ok(db.storage.from("notes").upload(`${uid}/${n.id}.pdf`,new Blob([n.bytes],{type:"application/pdf"}),{upsert:false}));
-   await ok(db.from("p_notes").insert({id:n.id,seller:uid,seller_name:n.seller,school:n.school,sub:n.sub,level:n.level,year:n.year,price:n.price,title:n.title,descr:n.desc,pages:n.pages,
-    prev:n.prev.map(c=>c.src||c.toDataURL("image/jpeg",.8))}))});
-  if(n.removed)await once("x"+n.id,1,()=>ok(db.from("p_notes").update({removed:true}).eq("id",n.id)));
-  if(lib.includes(n)){if(!n.buyers.includes(s.email))n.buyers.push(s.email);
-   await once("b"+n.id+s.email,1,()=>ok(db.from("p_purchases").insert({note_id:n.id,buyer:uid,email:s.email})))}
-  if(n.reviewed){const r=n.reviews.at(-1);
-   if(r)await once("v"+n.id+s.email,1,()=>ok(db.from("p_reviews").insert({note_id:n.id,buyer:uid,name:s.name,body:r[0]})))}}
- for(const r of requests){
-  await once("q"+r.id+r.buyer,r.status,old=>ok(old===undefined?db.from("p_requests").insert({note_id:r.id,buyer:uid,email:s.email,status:r.status})
-   :db.from("p_requests").update({status:r.status}).eq("note_id",r.id).eq("buyer",r.uid)));
-  if(r.status==="paid")await once("b"+r.id+r.buyer,1,()=>ok(db.from("p_purchases").insert({note_id:r.id,buyer:r.uid,email:r.buyer})))}
- for(const r of reports)if(!r.rid&&!r.sent){r.sent=1;await ok(db.from("p_reports").insert({note_id:r.n.id,why:r.why}))}
- if(isAdmin)for(const[k,id]of[...known])if(k[0]==="r"&&!reports.some(r=>r.rid===id)){await ok(db.from("p_reports").delete().eq("id",id));known.delete(k)}}
-save=()=>{if(ready&&s.step===4)chain=chain.then(push).catch(e=>toast(e.message));return chain};
-const getFile=async n=>{await save();if(!n.bytes)n.bytes=files[n.id]=await(await ok(db.storage.from("notes").download(`${n.uid||(n.owner===s.email?uid:n.owner)}/${n.id}.pdf`))).arrayBuffer()};
-const readDb=read;read=async n=>{try{await getFile(n)}catch(e){return toast(e.message)}readDb(n)};
-const libDb=library;library=async()=>{await Promise.all(lib.map(n=>getFile(n).catch(()=>{})));libDb()};
-const tabDb=tab;tab=async t=>{await save();try{await load()}catch(e){toast(e.message)}tabDb(t)};
-const doneDb=done;done=async v=>{try{
- if(!profile){profile={id:uid,name:s.name.trim(),school:s.school,type:s.type,level:s.level};await ok(db.from("p_profiles").insert(profile))}
- isAdmin=await ok(db.rpc("p_admin"));await load()}catch(e){profile=null;return toast(e.message)}doneDb(v)};
-email=v=>{const inn=mode==="login";ready=false;
- v.innerHTML=`<h1>${inn?"Welcome back":"Create your account"}</h1><p>Use your school email.</p><label for="em">School email</label><input id="em" type="email" autocomplete="email">
- <label for="pw">Password</label><input id="pw" type="password" placeholder="At least 8 characters"><div class="err" id="err" role="alert"></div><button class="go" id="next">${inn?"Log in":"Sign up"}</button><button class="link" id="sw">${inn?"New here? Sign up":"Have an account? Log in"}</button>`;
- const submit=async()=>{const e=$("em").value.trim().toLowerCase(),password=$("pw").value,err=$("err");
-  if(!/[@.](edu|edu\.[a-z]{2}|ac\.[a-z]{2})$/.test(e))return err.textContent="Enter a school email address.";
-  if(password.length<8)return err.textContent="Passwords need at least 8 characters.";
-  const{data,error}=await db.auth[inn?"signInWithPassword":"signUp"]({email:e,password});
-  if(error)return err.textContent=error.message;
-  if(!data.session)return err.textContent="Turn off “Confirm email” in Supabase, then try again.";
-  uid=data.user.id;s.email=e;
-  try{profile=await ok(db.from("p_profiles").select("*").eq("id",uid).maybeSingle())}catch(x){return err.textContent=x.message}
-  if(profile){const{name,school,type,level}=profile;Object.assign(s,{name,school,type,level});go(4)}else{Object.assign(s,{name:"",school:null,level:""});go(2)}};
- $("next").onclick=submit;$("pw").onkeydown=x=>{if(x.key==="Enter")submit()};$("sw").onclick=()=>{mode=inn?"signup":"login";render()}};
-render();
-</script>
-<script>
-(()=>{const why=[["Notes from your own school","Learn from material that follows what your school actually teaches."],["Straight from your seniors","They sat in the same classes and know what trips people up."],["Look before you pay","See preview pages first, and report anything that seems off."],["No AI slop","Sellers confirm it is their own work, and you can report notes that are not."],["By students, for students","Built around how students at your school really study."]];
-const sec=document.createElement("section");sec.id="why";sec.setAttribute("aria-label","How we are different");
-sec.innerHTML=`<h2>Why not just any notes site?</h2><p>Other platforms give you notes from anywhere. Passdown starts with your school.</p>${why.map(([t,d])=>`<div class="step"><b>${t}</b>${d}</div>`).join("")}`;
-document.getElementById("learn").before(sec)})();
-</script>
 </body>
 </html>
