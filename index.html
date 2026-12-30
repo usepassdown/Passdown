@@ -1,88 +1,686 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Passdown</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Passdown</title>
+<meta name="claude:search" content="A mobile-first prototype of a student study notes marketplace. Sign up, browse notes from your own or other schools, buy with a test payment, and sell a PDF with a watermarked preview. Warm off-white, blue and yellow design.">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fbf8f2;--ink:#1d1b3a;--line:#e7e1d5;--blue:#2f3edb;--sun:#ffd23f}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
-main{max-width:28rem;margin:auto;padding:1.25rem 1.25rem 6rem}h1{font-size:1.9rem;line-height:1.15}
-input,select,button{font:inherit;width:100%;padding:.8rem 1rem;margin:.3rem 0;border-radius:.8rem;border:2px solid var(--line);background:#fff;color:var(--ink)}
-button{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:800;cursor:pointer}
-button.alt{background:#fff;color:var(--blue)}
-.card{background:#fff;border:2px solid var(--line);border-radius:1.1rem;padding:1rem;margin:.7rem 0}
-.hero{background:var(--blue);color:#fff;border-radius:1.5rem;padding:1.5rem;box-shadow:.4rem .4rem 0 var(--sun)}.hero b{display:block;font-size:3rem;line-height:1.2}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}.tiles b{display:block;font-size:1.8rem}
-.bars{display:flex;gap:.4rem;align-items:flex-end;height:7rem}.bars div{flex:1;text-align:center;font-size:.75rem}.bars i{display:block;background:var(--sun);border-radius:.4rem .4rem 0 0;min-height:3px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:.4rem;padding:.5rem;background:#fff;border-top:2px solid var(--line)}nav button{margin:0;padding:.6rem}
-#msg{position:fixed;top:.5rem;left:1rem;right:1rem;background:var(--ink);color:#fff;padding:.7rem 1rem;border-radius:.8rem}#msg:empty{display:none}
-</style></head><body><div id="msg" role="status"></div><main id="v"></main><nav id="nav" hidden></nav>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script>
+:root{color-scheme:light;--bg:#fbf8f2;--card:#fff;--ink:#1d1b3a;--soft:#65627c;--line:#e7e1d5;--blue:#2f3edb;--on:#fff;--sun:#ffd23f;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#17162a;--card:#222139;--ink:#f6f3ec;--soft:#b4b1c9;--line:#383655;--blue:#98a2ff;--on:#14132b;--bad:#ffaaa3}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#17162a;--card:#222139;--ink:#f6f3ec;--soft:#b4b1c9;--line:#383655;--blue:#98a2ff;--on:#14132b;--bad:#ffaaa3}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:26rem;margin:0 auto;padding:1.25rem 1.25rem 3rem}
+header{display:flex;justify-content:space-between;align-items:center;min-height:2.5rem}
+.logo{font-weight:800;font-size:1.2rem;background:linear-gradient(transparent 58%,var(--sun) 58%,var(--sun) 92%,transparent 92%);color:var(--ink)}
+.back{border:0;background:none;color:var(--blue);font:600 1rem Figtree,system-ui,sans-serif;padding:.5rem 0;cursor:pointer}
+.bar{display:flex;gap:.35rem;margin:.75rem 0 1.75rem}
+.bar i{flex:1;height:.3rem;border-radius:1rem;background:var(--line)}
+.bar i.on{background:var(--blue)}
+h1{font-size:2rem;line-height:1.1;letter-spacing:-.02em;margin:0 0 .5rem}
+p{margin:0 0 1.25rem;color:var(--soft)}
+label{display:block;font-weight:600;margin-bottom:.35rem}
+input{width:100%;padding:.85rem 1rem;border:2px solid var(--line);border-radius:.8rem;background:var(--card);color:var(--ink);font:inherit}
+input:focus,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#code{font-size:1.8rem;letter-spacing:.5em;text-align:center;font-weight:800}
+.go{width:100%;margin-top:1rem;padding:.95rem;border:0;border-radius:.9rem;background:var(--blue);color:var(--on);font:800 1.05rem Figtree,system-ui,sans-serif;cursor:pointer}
+.go:disabled{opacity:.4;cursor:default}
+.err{color:var(--bad);margin:.5rem 0 0;font-weight:600;min-height:1.5em}
+.note{margin-top:1.25rem;padding:.8rem 1rem;border:2px dashed var(--line);border-radius:.8rem;color:var(--ink);font-size:.92rem}
+.link{border:0;background:none;color:var(--blue);font:600 .95rem Figtree,system-ui,sans-serif;padding:.5rem 0;cursor:pointer}
+.link:disabled{color:var(--soft);cursor:default}
+h2{font-size:1rem;margin:1.25rem 0 .5rem}
+.school{display:flex;justify-content:space-between;align-items:center;gap:.75rem;width:100%;text-align:left;margin-bottom:.5rem;padding:.8rem 1rem;border:2px solid var(--line);border-radius:1rem;background:var(--card);color:var(--ink);font:600 1rem Figtree,system-ui,sans-serif;cursor:pointer}
+.school small{display:block;font-weight:400;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.25rem}
+.chip{padding:.6rem 1rem;border:2px solid var(--line);border-radius:2rem;background:var(--card);color:var(--ink);font:600 1rem Figtree,system-ui,sans-serif;cursor:pointer}
+[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:var(--on)}
+[aria-pressed=true] small{color:var(--on)}
+.pass{background:var(--card);border:2px solid var(--line);border-radius:1.25rem;padding:1.5rem 1.25rem 1.25rem;margin:1.5rem 0;position:relative;transform:rotate(-1.5deg);animation:drop .5s cubic-bezier(.2,1.6,.4,1)}
+.pass::before{content:"";position:absolute;top:-.7rem;left:35%;width:30%;height:1.4rem;background:var(--sun);opacity:.85;transform:rotate(3deg)}
+.pass b{display:block;font-size:1.4rem}
+@keyframes drop{from{transform:translateY(-1.5rem) rotate(4deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.pass{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="logo">Passdown</span><button class="back" id="back" hidden>Back</button></header>
+<div class="bar" id="bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div id="view"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
-const $=i=>document.getElementById(i),v=$("v"),db=supabase.createClient(CONFIG.url,CONFIG.key);
-const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const say=t=>{$("msg").textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$("msg").textContent="",5000)};
-const run=async q=>{const{data,error}=await q;if(error){say(error.message);throw error}return data};
-const on=(sel,f)=>v.querySelectorAll(sel).forEach(e=>e.onclick=()=>f(e));
-const options=(a,first)=>`<option value="">${first}</option>`+a.map(x=>`<option>${esc(x)}</option>`).join("");
-let me,admin,geo;
-function login(){$("nav").hidden=true;v.innerHTML=`<h1>Notes from people who sat where you sit</h1><input id="em" type="email" placeholder="Your school email"><button id="go">Email me a code</button>`;
- $("go").onclick=async()=>{const email=$("em").value.trim().toLowerCase();
-  if(!/[@.](edu|edu\.[a-z]{2}|ac\.[a-z]{2})$/.test(email)&&!CONFIG.testEmails.includes(email))return say("Use your school email.");
-  $("go").disabled=true;try{await run(db.auth.signInWithOtp({email}));code(email)}finally{if($("go"))$("go").disabled=false}}}
-function code(email){v.innerHTML=`<h1>Check your inbox</h1><p>Enter the code sent to ${esc(email)}.</p><input id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="8"><button id="go">Verify</button><button class="alt" id="bk">Change email or resend</button>`;
- $("bk").onclick=login;$("go").onclick=async()=>{await run(db.auth.verifyOtp({email,token:$("c").value.trim(),type:"email"}));start()}}
-async function start(){const{data:{session}}=await db.auth.getSession();if(!session)return login();
- admin=await run(db.rpc("is_admin"));
- me=await run(db.from("profiles").select("*,schools(name,country)").eq("id",session.user.id).maybeSingle());
- if(!me)return setup(session.user.id);
- $("nav").hidden=false;const tabs={Home:home,Sell:dash,...(admin?{Admin:adminPage}:{}),"Log out":async()=>{await db.auth.signOut();location.reload()}};
- $("nav").innerHTML="";for(const[k,f]of Object.entries(tabs)){const b=document.createElement("button");b.className="alt";b.textContent=k;b.onclick=f;$("nav").append(b)}home()}
-async function countries(){geo=geo||(await(await fetch("https://countriesnow.space/api/v0.1/countries/states")).json()).data;return geo}
-async function setup(id){let school;await countries();
- v.innerHTML=`<h1>Where do you study?</h1><select id="co">${options(geo.map(c=>c.name),"Country")}</select><select id="st" hidden></select>
- <input id="q" placeholder="Search your school"><div id="res"></div><p id="picked"></p><button class="alt" id="add">My school isn't listed, request it</button>
- <input id="lv" placeholder="Year or level, e.g. JC1"><input id="nm" placeholder="Name shown to others"><button id="go">Finish</button>`;
- const reset=()=>{school=null;$("picked").textContent="";$("res").innerHTML="";$("q").value=""};
- $("co").onchange=()=>{const st=(geo.find(c=>c.name===$("co").value)||{states:[]}).states;$("st").hidden=!st.length;$("st").innerHTML=options(st.map(s=>s.name),"State or region");reset()};
- $("st").onchange=reset;
- $("q").oninput=async()=>{const q=$("q").value.trim();if(!$("co").value||q.length<2)return;
-  let r=db.from("schools").select("id,name").eq("country",$("co").value).eq("approved",true).ilike("name",`%${q}%`).limit(20);
-  if($("st").value)r=r.in("state",[$("st").value,""]);const rows=await run(r);if(q!==$("q").value.trim())return;
-  $("res").innerHTML=rows.map(x=>`<button class="alt" data-id="${x.id}">${esc(x.name)}</button>`).join("")||"<p>No match.</p>";
-  on("[data-id]",e=>{school=+e.dataset.id;$("picked").textContent="Selected: "+e.textContent;$("res").innerHTML=""})};
- $("add").onclick=async()=>{const name=$("q").value.trim();if(!$("co").value||name.length<3)return say("Pick a country and type the full school name.");
-  await run(db.from("schools").insert({name,country:$("co").value,state:$("st").value,approved:false}));say("Requested. We'll review it.")};
- $("go").onclick=async()=>{if(!school||!$("lv").value.trim()||$("nm").value.trim().length<2)return say("Pick a school and fill in both fields.");
-  await run(db.from("profiles").insert({id,school_id:school,level:$("lv").value.trim(),name:$("nm").value.trim()}));start()}}
-async function home(){const rows=await run(db.from("listings").select("*,profiles(name,level)").eq("school_id",me.school_id).eq("removed",false).order("created_at",{ascending:false}));
- v.innerHTML=`<h1>${esc(me.schools.name)}</h1>`+(rows.map(n=>`<div class="card"><b>${esc(n.title)}</b><br>${esc(n.subject)}, S$${n.price}<br><small>${esc(n.profiles.name)}, ${esc(n.profiles.level)}</small><button class="alt" data-r="${n.id}">Report</button></div>`).join("")||"<p>No notes here yet. Be the first to sell some.</p>");
- on("[data-r]",e=>{e.outerHTML=`<select id="why${e.dataset.r}">${options(["Copied school materials or textbook","Not as described","Something else"],"Why are you reporting it?")}</select>`;
-  $("why"+e.dataset.r).onchange=async x=>{await run(db.from("reports").insert({listing_id:+e.dataset.r,reason:x.target.value}));x.target.disabled=true;say("Report sent.")}})}
-async function dash(){const rows=await run(db.from("listings").select("*").eq("seller",me.id));
- const sales=rows.length?await run(db.from("sales").select("*").in("listing_id",rows.map(r=>r.id))):[];
- const sum=a=>a.reduce((t,x)=>t+Number(x.amount),0);
- const days=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*864e5);return{l:d.toLocaleDateString("en",{weekday:"short"}),t:sum(sales.filter(x=>new Date(x.created_at).toDateString()===d.toDateString()))}});
- const max=Math.max(1,...days.map(d=>d.t));
- v.innerHTML=`<h1>Your shop</h1><div class="hero">Total earnings<b>S$${sum(sales).toFixed(2)}</b></div><div class="tiles"><div class="card">Sales<b>${sales.length}</b></div><div class="card">Live listings<b>${rows.filter(r=>!r.removed).length}</b></div></div>
- <div class="card">Last 7 days<div class="bars">${days.map(d=>`<div><i style="height:${d.t/max*5}rem"></i>${d.l}</div>`).join("")}</div></div>
- ${rows.map(r=>`<div class="card"><b>${esc(r.title)}</b><br>S$${r.price}, ${sales.filter(x=>x.listing_id===r.id).length} sold${r.removed?", removed by admin":""}</div>`).join("")}
- <h2>New listing</h2><input id="t" placeholder="Title" maxlength="60"><input id="su" placeholder="Subject"><input id="pr" type="number" min="1" max="30" placeholder="Price, S$1 to 30"><label><input type="checkbox" id="ow" style="width:auto"> These notes are my own work</label><button id="pub">Publish</button>`;
- $("pub").onclick=async()=>{if(!$("ow").checked||!$("su").value.trim())return say("Add a subject and confirm it's your own work.");
-  await run(db.from("listings").insert({school_id:me.school_id,title:$("t").value.trim(),subject:$("su").value.trim(),price:+$("pr").value}));dash()}}
-async function adminPage(){const reps=await run(db.from("reports").select("*,listings(title)").eq("status","open"));
- const asks=await run(db.from("schools").select("*").eq("approved",false));await countries();
- v.innerHTML=`<h1>Admin</h1><h2>Reports</h2>${reps.map(r=>`<div class="card"><b>${esc(r.listings.title)}</b><br>${esc(r.reason)}<button data-rm="${r.id}">Remove listing</button><button class="alt" data-ok="${r.id}">Dismiss</button></div>`).join("")||"<p>No open reports.</p>"}
- <h2>School requests</h2>${asks.map(a=>`<div class="card">${esc(a.name)}, ${esc(a.country)}<button data-ap="${a.id}">Approve</button></div>`).join("")||"<p>None.</p>"}
- <h2>Import real schools</h2><select id="co">${options(geo.map(c=>c.name),"Country")}</select><button id="im">Import</button>`;
- const close=async(id,status)=>{await run(db.from("reports").update({status}).eq("id",id));adminPage()};
- on("[data-ok]",e=>close(e.dataset.ok,"dismissed"));
- on("[data-rm]",async e=>{const r=reps.find(x=>x.id==e.dataset.rm);await run(db.from("listings").update({removed:true}).eq("id",r.listing_id));close(r.id,"removed")});
- on("[data-ap]",async e=>{await run(db.from("schools").update({approved:true}).eq("id",e.dataset.ap));adminPage()});
- $("im").onclick=async()=>{const country=$("co").value;if(!country)return;say("Importing…");
-  try{const uni=await(await fetch("https://raw.githubusercontent.com/Hipo/university-domains-list/master/world_universities_and_domains.json")).json();
-   let list=uni.filter(u=>u.country===country).map(u=>({name:u.name,country,state:u["state-province"]||""}));
-   if(country==="Singapore"){const j=await(await fetch("https://data.gov.sg/api/action/datastore_search?resource_id=d_688b934f82c1059ed0a6993d2a829089&limit=1000")).json();
-    list=list.concat(j.result.records.map(r=>({name:r.school_name.toLowerCase().replace(/(^|[\s(.'-])\w/g,m=>m.toUpperCase()).replace(/'S\b/g,"'s"),country,state:""})))}
-   for(let i=0;i<list.length;i+=500)await run(db.from("schools").upsert(list.slice(i,i+500),{onConflict:"name,country",ignoreDuplicates:true}));
-   say(`Imported ${list.length} schools.`)}catch(e){say("Import failed: "+e.message)}}}
-start().catch(e=>say(e.message));
-</script></body></html>
+const SCHOOLS={
+"Secondary":[["Anglo-Chinese School (Independent)","Dover"],["CHIJ St. Nicholas Girls’ School","Ang Mo Kio"],["Dunman High School","Kallang"],["Nan Hua High School","Clementi"],["Raffles Girls’ School","Braddell"],["Victoria School","Siglap"]],
+"Junior college":[["Anderson Serangoon Junior College","Serangoon"],["Hwa Chong Institution","Bukit Timah"],["National Junior College","Hillcrest"],["Raffles Institution","Bishan"],["Tampines Meridian Junior College","Pasir Ris"],["Victoria Junior College","Marine Parade"]],
+"Polytechnic":[["Nanyang Polytechnic","Ang Mo Kio"],["Ngee Ann Polytechnic","Clementi"],["Singapore Polytechnic","Dover"],["Temasek Polytechnic","Tampines"]],
+"University":[["Nanyang Technological University","Jurong West"],["National University of Singapore","Kent Ridge"],["Singapore Management University","Bras Basah"]]};
+const LEVELS={"Secondary":["Sec 1","Sec 2","Sec 3","Sec 4","Sec 5"],"Junior college":["JC1","JC2"],"Polytechnic":["Year 1","Year 2","Year 3"],"University":["Year 1","Year 2","Year 3","Year 4","Year 5"]};
+const s={step:0,email:"",code:"",sent:0,tries:0,school:null,type:"",level:"",name:""};
+const $=id=>document.getElementById(id);
+function go(n){s.step=n;render();scrollTo(0,0)}
+function send(){s.code=String(Math.floor(100000+Math.random()*900000));s.sent=Date.now();s.tries=0}
+function render(){
+ const v=$("view");
+ $("back").hidden=s.step===0||s.step===4;
+ [...$("bar").children].forEach((e,i)=>e.className=i<=Math.min(s.step,3)?"on":"");
+ [email,code,school,level,done][s.step](v);
+}
+function email(v){
+ v.innerHTML=`<h1>Notes from people who sat where you sit</h1><p>Buy and sell study notes with students at your school.</p>
+ <label for="em">School email</label><input id="em" type="email" autocomplete="email" placeholder="john.doe@students.edu.sg">
+ <div class="err" id="err" role="alert"></div><button class="go" id="next">Send my code</button>`;
+ $("em").value=s.email;
+ const submit=()=>{const e=$("em").value.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+$/.test(e))return $("err").textContent="Enter your full email address.";
+  if(!/[@.](edu|edu\.[a-z]{2}|ac\.[a-z]{2})$/.test(e))return $("err").textContent="Use your school email. Personal addresses won’t work.";
+  s.email=e;send();go(1)};
+ $("next").onclick=submit;$("em").onkeydown=e=>{if(e.key==="Enter")submit()};
+}
+function code(v){
+ v.innerHTML=`<h1>Check your inbox</h1><p>We sent a 6-digit code to <strong id="to"></strong>. It lasts 10 minutes.</p>
+ <label for="code">Your code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+ <div class="err" id="err" role="alert"></div><button class="go" id="next">Verify email</button>
+ <button class="link" id="again">Send a new code</button>
+ <div class="note">Demo only, no email is sent. Your code is <strong id="demo">${s.code}</strong>.</div>`;
+ $("to").textContent=s.email;
+ const check=()=>{
+  if(Date.now()-s.sent>600000)return $("err").textContent="That code has expired. Send a new one.";
+  if(s.tries>=5)return $("err").textContent="Too many tries. Send a new code.";
+  if($("code").value!==s.code){s.tries++;return $("err").textContent=s.tries>=5?"Too many tries. Send a new code.":`That code doesn’t match. ${5-s.tries} ${s.tries===4?"try":"tries"} left.`}
+  go(2)};
+ $("next").onclick=check;
+ $("code").oninput=e=>{e.target.value=e.target.value.replace(/\D/g,"");if(e.target.value.length===6)check()};
+ $("again").onclick=()=>{const w=Math.ceil((30000-(Date.now()-s.sent))/1000);
+  if(w>0)return $("err").textContent=`Give it ${w} more seconds.`;
+  send();$("demo").textContent=s.code;$("code").value="";$("err").textContent=""};
+}
+function school(v){
+ v.innerHTML=`<h1>Which school are you at?</h1><p>Your home page shows notes from here.</p>
+ <label for="q">Search schools</label><input id="q" type="search" placeholder="Try “Raffles” or “Poly”"><div id="list"></div>`;
+ const draw=()=>{const q=$("q").value.trim().toLowerCase(),list=$("list");list.innerHTML="";
+  for(const [type,all] of Object.entries(SCHOOLS)){
+   const hits=all.filter(x=>(x[0]+" "+x[1]+" "+type).toLowerCase().replace(/[’.]/g,"").includes(q.replace(/['’.]/g,"")));
+   if(!hits.length)continue;
+   list.insertAdjacentHTML("beforeend",`<h2>${type}</h2>`);
+   for(const [name,area] of hits){const b=document.createElement("button");b.className="school";b.setAttribute("aria-pressed",s.school===name);
+    b.innerHTML=`<span>${name}<small>${area}</small></span>`;
+    b.onclick=()=>{if(s.school!==name)s.level="";s.school=name;s.type=type;go(3)};list.append(b)}
+  }
+  if(!list.children.length)list.innerHTML=`<p style="margin-top:1.25rem">No school by that name yet. Check the spelling or try a shorter word.</p>`;
+ };
+ $("q").oninput=draw;draw();
+}
+function level(v){
+ v.innerHTML=`<h1>What year are you in?</h1><p id="at"></p><div class="chips" id="chips"></div>
+ <label for="nm">Name shown on your notes and reviews</label><input id="nm" maxlength="30" autocomplete="nickname" placeholder="John Doe">
+ <button class="go" id="next">Finish sign-up</button>`;
+ $("at").textContent=s.school;$("nm").value=s.name;
+ const ready=()=>$("next").disabled=!(s.level&&s.name.trim().length>1);
+ for(const l of LEVELS[s.type]){const b=document.createElement("button");b.className="chip";b.textContent=l;b.setAttribute("aria-pressed",s.level===l);
+  b.onclick=()=>{s.level=l;[...$("chips").children].forEach(c=>c.setAttribute("aria-pressed",c===b));ready()};$("chips").append(b)}
+ $("nm").oninput=e=>{s.name=e.target.value;ready()};
+ $("next").onclick=()=>go(4);ready();
+}
+function done(v){
+ v.innerHTML=`<h1>You’re in</h1><div class="pass"><b id="n"></b><span id="sc"></span><br><span id="lv"></span></div>
+ <p>Your school’s notes will live on the home page. That’s step 2.</p><button class="go" id="next">Start over</button>`;
+ $("n").textContent=s.name.trim();$("sc").textContent=s.school;$("lv").textContent=s.level;
+ $("next").onclick=()=>{Object.assign(s,{email:"",school:null,level:"",name:""});go(0)};
+}
+$("back").onclick=()=>go(s.step===2?0:s.step-1);
+render();
+</script>
+<style>
+select,textarea{width:100%;padding:.6rem;border:2px solid var(--line);border-radius:.8rem;background:var(--card);color:var(--ink);font:inherit}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:.75rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.75rem 0}
+.item{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:1rem;padding:.9rem;margin-bottom:.7rem;font:inherit;cursor:pointer}
+.tag{display:inline-block;padding:0 .6rem;border-radius:1rem;font-size:.82rem;font-weight:600;background:hsl(var(--h) 75% 88%);color:hsl(var(--h) 70% 22%);margin-right:.3rem}
+.from{--h:45}.price{float:right;font-weight:800}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:2px solid var(--line);padding:.3rem .3rem calc(.3rem + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;border:0;background:none;color:var(--soft);font:600 .95rem Figtree,system-ui,sans-serif;padding:.6rem}
+nav button.on{color:var(--blue)}
+main.app{padding-bottom:6rem}
+canvas{width:100%;height:auto;background:#fff;border:2px solid var(--line);border-radius:.6rem;display:block}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.thumbs button{padding:3px;border:3px solid transparent;border-radius:.8rem;background:none;color:var(--ink);cursor:pointer}
+.thumbs button[aria-pressed=true]{border-color:var(--blue);background:var(--sun);color:#1d1b3a}
+input[type=range],input[type=checkbox]{width:auto;padding:0}input[type=range]{width:100%}
+.stat{background:var(--card);border:2px solid var(--line);border-radius:1rem;padding:.8rem}.stat b{display:block;font-size:1.6rem}
+.pop{position:fixed;top:-2rem;width:.6rem;height:1rem;pointer-events:none;animation:fall 1.4s ease-in forwards}
+@keyframes fall{to{transform:translateY(100vh) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){.pop{display:none}}
+</style>
+<script>
+const signupEmail=email;
+email=v=>{signupEmail(v);v.insertAdjacentHTML("beforeend",`<button class="link" id="skip">Skip with a demo student</button>`);
+ $("skip").onclick=()=>{Object.assign(s,{email:"john.doe@students.edu.sg",school:"Raffles Institution",type:"Junior college",level:"JC1",name:"John Doe"});go(4)}};
+const view=$("view"),esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const HUE={Mathematics:220,Chemistry:150,Physics:275,Biology:100,Economics:30,English:340,History:15,Computing:190,Business:55};
+const EXAMS={"Secondary":["O-Level","N-Level","School exam"],"Junior college":["A-Level","School exam"],"High school":["School exam","Final exam"],"Polytechnic":["Module exam"],"University":["Midterm","Final exam"]};
+const typeOf=n=>Object.keys(SCHOOLS).find(t=>SCHOOLS[t].some(x=>x[0]===n));
+let notes=[],seeded={},nid=1,lib=[],reports=[],sales=[],others=[],browse=false,filt={},draft;
+function seed(){}
+const avg=n=>n.reviews.length?n.reviews.reduce((a,r)=>a+r[1],0)/n.reviews.length:0;
+const stars=n=>n.reviews.length?`★ ${avg(n).toFixed(1)} (${n.reviews.length})`:"No reviews yet";
+const tag=n=>`<span class="tag" style="--h:${HUE[n.sub]}">${n.sub}</span>`+(n.school!==s.school?`<span class="tag from">${esc(n.school)}</span>`:"");
+let card=n=>`<button class="item" data-id="${n.id}"><span class="price">S$${n.price}</span>${tag(n)}<br><b>${esc(n.title)}</b><br><small>${esc(n.seller)}, ${n.level}, took it in ${n.year}<br>${stars(n)}</small></button>`;
+const on=(sel,f,ev="onclick")=>view.querySelectorAll(sel).forEach(e=>e[ev]=()=>f(e));
+const opts=(a,v,all)=>`<option value="">${all}</option>`+a.map(x=>`<option ${String(x)===v?"selected":""}>${x}</option>`).join("");
+const cards=()=>on(".item[data-id]",e=>listing(notes.find(n=>n.id==e.dataset.id)));
+function confetti(){for(let i=0;i<30;i++){const d=document.createElement("i");d.className="pop";d.style.cssText=`left:${Math.random()*100}vw;background:hsl(${i*47} 85% 55%);animation-delay:${Math.random()*.4}s`;document.body.append(d);setTimeout(()=>d.remove(),2000)}}
+done=()=>{seed(s.school);$("bar").hidden=true;document.querySelector("main").className="app";
+ if(!$("tabs")){document.body.insertAdjacentHTML("beforeend",`<nav id="tabs">${["Home","My Library","Sell","Admin"].map(t=>`<button>${t}</button>`).join("")}</nav>`);
+ [...$("tabs").children].forEach(b=>b.onclick=()=>tab(b.textContent))}tab("Home")};
+function tab(t){[...$("tabs").children].forEach(b=>b.className=b.textContent===t?"on":"");
+ if(t==="Home"){browse=false;others=[];filt={}}
+ ({Home:home,"My Library":library,Sell:dash,Admin:admin})[t]();scrollTo(0,0)}
+function home(){
+ const all=Object.values(SCHOOLS).flat().map(x=>x[0]).filter(x=>x!==s.school);
+ const pool=notes.filter(n=>!n.removed&&(browse?others.includes(n.school):n.school===s.school));
+ const uniq=k=>[...new Set(pool.map(n=>n[k]))];
+ view.innerHTML=`<h1>${browse?"Other schools":esc(s.school)}</h1><div class="seg"><button data-b="" aria-pressed="${!browse}">My school</button><button data-b="1" aria-pressed="${browse}">Other schools</button></div>
+ ${browse?`<select id="add">${opts(all.filter(x=>!others.includes(x)),"","Add a school")}</select><div class="chips" style="margin-top:.5rem">${others.map(o=>`<button class="chip" data-rm="${esc(o)}">${esc(o)} ✕</button>`).join("")}</div>`:""}
+ <div class="grid">${[["sub","All subjects",uniq("sub")],["level","All levels",uniq("level")],["exam","All exams",uniq("exam")],["price","Any price",[5,8,12]],["rating","Any rating",[4,5]]].map(([k,l,a])=>`<select data-f="${k}" aria-label="${l}">${opts(a,filt[k],l)}</select>`).join("")}</div>
+ <small>Price filter is a maximum in S$, rating a minimum in stars.</small><div id="res"></div>`;
+ const hits=pool.filter(n=>["sub","level","exam"].every(k=>!filt[k]||n[k]===filt[k])&&(!filt.price||n.price<=filt.price)&&(!filt.rating||avg(n)>=filt.rating));
+ $("res").innerHTML=hits.map(card).join("")||`<p>${browse&&!others.length?"Pick a school to peek at.":"Nothing matches yet. Loosen a filter, or be the first to sell one."}</p>`;
+ on("[data-b]",e=>{browse=!!e.dataset.b;others=[];filt={};home()});
+ if(browse)$("add").onchange=e=>{const o=e.target.value.replace(/&amp;/g,"&");seed(o);others.push(o);home()};
+ on("[data-rm]",e=>{others=others.filter(o=>o!==e.dataset.rm);home()});
+ on("[data-f]",e=>{filt[e.dataset.f]=e.value;home()},"onchange");cards();
+}
+function page(n,i){const c=document.createElement("canvas");c.width=420;c.height=594;const x=c.getContext("2d");
+ x.fillStyle="#fff";x.fillRect(0,0,420,594);x.fillStyle="#1d1b3a";x.font="bold 20px sans-serif";x.fillText(n.title.slice(0,34),30,50);x.font="14px sans-serif";x.fillText(`Sample page ${i}`,30,75);
+ for(let y=105;y<560;y+=22){x.fillStyle=(y+i)%7?"#c9c6d6":"#ffd23f";x.fillRect(30,y,200+(y*i*13)%160,9)}return c}
+function mark(src,w,label){const c=document.createElement("canvas");c.width=src.width;c.height=src.height;const x=c.getContext("2d");x.drawImage(src,0,0);
+ const size=c.width*w.size/100;x.font=`800 ${size}px sans-serif`;x.textAlign="center";x.fillStyle=`rgba(90,80,110,${w.op/100})`;
+ const tw=x.measureText(label).width,at=(px,py)=>{x.save();x.translate(px,py);x.rotate(w.rot*Math.PI/180);x.fillText(label,0,0);x.restore()};
+ if(w.rep)for(let py=(w.y*c.height)%(size*4)-size*4;py<c.height+size*4;py+=size*4)for(let px=(w.x*c.width)%(tw+40)-(tw+40);px<c.width+tw;px+=tw+40)at(px,py);
+ else at(w.x*c.width,w.y*c.height);return c}
+const DEF={size:7,rot:-35,op:30,rep:true,x:.5,y:.5};
+function listing(n){
+ const own=n.mine,has=lib.includes(n);
+ if(!n.prev)n.prev=[1,2].map(i=>mark(page(n,i),DEF,"PREVIEW • "+n.seller));
+ view.innerHTML=`<button class="back" id="bk">Back to notes</button><br>${tag(n)}<h1>${esc(n.title)}</h1><div class="who"><i>${esc(n.seller[0])}</i><div><b>${esc(n.seller)}</b><small>Seller</small></div></div><div class="facts"><span><small>Subject</small><b>${n.sub}</b></span><span><small>Level</small><b>${n.level}</b></span><span><small>Took it in</small><b>${n.year}</b></span><span><small>Pages</small><b>${n.pages}</b></span></div>${n.desc?`<h2>About these notes</h2><p>${esc(n.desc)}</p>`:""}<div class="grid" id="pv"></div>
+ ${own?`<button class="go" disabled>Buy for S$${n.price}</button>`:`<button class="go" id="buy">${has?"Open in My Library":"Buy for S$"+n.price}</button>`}<div id="pay"></div>
+ <h2>Reviews from verified buyers</h2><div id="revs">${revList(n)}</div>
+ ${has&&!n.reviewed?`<select id="rs">${[5,4,3,2,1].map(x=>`<option value="${x}">${x} stars</option>`).join("")}</select><textarea id="rt" placeholder="What helped?"></textarea><button class="link" id="rv">Post review</button><br>`:""}
+ <select id="why">${opts(["Copied school materials or textbook","Not as described","Something else"],"","Report this listing")}</select>`;
+ n.prev.forEach(c=>$("pv").append(c));
+ $("bk").onclick=home;
+ if(!own)$("buy").onclick=()=>has?read(n):($("pay").innerHTML=`<div class="note"><b>Test payment</b><br>Card ending 4242. No money moves.<button class="go" id="ok">Pay S$${n.price}</button></div>`,$("ok").onclick=()=>{lib.push(n);confetti();tab("My Library")});
+ if($("rv"))$("rv").onclick=()=>{const t=$("rt").value.trim();if(!t)return $("rt").focus();n.reviews.push([t,+$("rs").value]);n.reviewed=true;listing(n)};
+ $("why").onchange=e=>{reports.push({n,why:e.target.value});e.target.outerHTML="<p>Thanks, we’ll take a look.</p>"};scrollTo(0,0)}
+function library(){view.innerHTML=`<h1>My Library</h1>${lib.map(n=>`<button class="item" data-id="${n.id}">${tag(n)}<br><b>${esc(n.title)}</b></button>`).join("")||"<p>Your shelf is empty. Grab some notes from Home.</p>"}`;
+ on(".item",e=>read(notes.find(n=>n.id==e.dataset.id)))}
+function read(n){view.innerHTML=`<h1>${esc(n.title)}</h1><p>Every page carries your email. Showing 3 sample pages.</p><div id="pg"></div><button class="link" id="li">View listing and review</button>`;
+ [1,2,3].forEach(i=>$("pg").append(mark(page(n,i),{...DEF,size:4,op:22},s.email)));$("li").onclick=()=>listing(n);scrollTo(0,0)}
+function dash(){const mine=notes.filter(n=>n.mine&&!n.removed),total=sales.filter(x=>x.mine).reduce((a,n)=>a+n.price,0);
+ view.innerHTML=`<h1>Your shop</h1><div class="grid"><div class="stat">Sales<b>${sales.filter(x=>x.mine).length}</b></div><div class="stat">Earnings<b>S$${total}</b></div></div><small>Before any platform or payment fees.</small><button class="go" id="up">Sell notes</button>
+ <h2>Your listings</h2>${mine.map(n=>card(n)+`<p>${sales.filter(x=>x===n).length} sold </p>`).join("")||"<p>Nothing listed yet. Your juniors are waiting.</p>"}`;
+ $("up").onclick=upload;cards();on("[data-sim]",e=>{if(!sales.length)confetti();sales.push(notes.find(n=>n.id==e.dataset.sim));dash()})}
+function upload(){view.innerHTML=`<h1>Upload your notes</h1><p>PDF only, at least 2 pages.</p><input type="file" id="f" accept="application/pdf"><div class="err" id="err" role="alert"></div>`;
+ const start=p=>{draft={pages:p,pick:[],w:{...DEF}};pick()};
+ $("f").onchange=async e=>{const err=$("err");err.textContent="Reading your pages…";
+  try{const bytes=await e.target.files[0].arrayBuffer();const doc=await pdfjsLib.getDocument({data:bytes.slice(0)}).promise;
+   if(doc.numPages<2||doc.numPages>100)return err.textContent="Choose a PDF with 2 to 100 pages.";
+   const out=[];for(let i=1;i<=doc.numPages;i++){const p=await doc.getPage(i),vp=p.getViewport({scale:420/p.getViewport({scale:1}).width}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;await p.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;out.push(c)}
+   if(err.isConnected){start(out);draft.bytes=bytes}}catch(x){err.textContent="Couldn’t read that PDF. Try an unlocked copy."}}}
+function pick(){view.innerHTML=`<h1>Pick 2 preview pages</h1><p>Buyers see only these before paying.</p><div class="thumbs" id="th"></div><button class="go" id="nx">Add watermark</button>`;
+ const ready=()=>$("nx").disabled=draft.pick.length!==2;
+ draft.pages.forEach((c,i)=>{const b=document.createElement("button");b.setAttribute("aria-pressed",draft.pick.includes(i));b.append(c,`Page ${i+1}`);
+  b.onclick=()=>{const p=draft.pick,at=p.indexOf(i);if(at>-1)p.splice(at,1);else if(p.length<2)p.push(i);b.setAttribute("aria-pressed",p.includes(i));ready()};$("th").append(b)});
+ $("nx").onclick=editor;ready();scrollTo(0,0)}
+function editor(){const w=draft.w,label="PREVIEW • "+s.name.trim();
+ view.innerHTML=`<h1>Watermark your preview</h1><p>This is what buyers see. Drag on a page to move the mark.</p><div class="grid" id="pv"></div>
+ ${[["size","Size",5,14],["rot","Angle",-90,90],["op","Opacity",20,70]].map(([k,l,a,b])=>`<label>${l}<input type="range" data-k="${k}" min="${a}" max="${b}" value="${w[k]}"></label>`).join("")}
+ <label class="row"><input type="checkbox" id="rep" ${w.rep?"checked":""}> Repeat across the page</label><button class="go" id="nx">Add listing details</button><button class="link" id="bk">Change pages</button>`;
+ const cv=draft.pick.map(i=>{const c=document.createElement("canvas");c.width=draft.pages[i].width;c.height=draft.pages[i].height;c.style.touchAction="none";$("pv").append(c);return c});
+ const draw=()=>cv.forEach((c,j)=>{c.getContext("2d").drawImage(mark(draft.pages[draft.pick[j]],w,label),0,0)});
+ cv.forEach(c=>c.onpointerdown=c.onpointermove=e=>{if(!e.buttons)return;const r=c.getBoundingClientRect(),cl=v=>Math.min(.8,Math.max(.2,v));w.x=cl((e.clientX-r.left)/r.width);w.y=cl((e.clientY-r.top)/r.height);draw()});
+ on("[data-k]",e=>{w[e.dataset.k]=+e.value;draw()},"oninput");$("rep").onchange=e=>{w.rep=e.target.checked;draw()};
+ $("nx").onclick=()=>{draft.prev=draft.pick.map(i=>mark(draft.pages[i],w,label));details()};$("bk").onclick=pick;draw();scrollTo(0,0)}
+function details(){view.innerHTML=`<h1>Check your listing</h1><label>Title<input id="t" maxlength="60"></label><label>Description<textarea id="d" maxlength="300"></textarea></label>
+ <div class="grid"><select id="sub">${opts(Object.keys(HUE),"","Subject")}</select><select id="lv">${opts(LEVELS[s.type],"","Level")}</select><select id="ex">${opts(EXAMS[s.type],"","Exam")}</select><select id="yr">${opts([2026,2025,2024,2023],"","Year you took it")}</select></div>
+ <label>Price in S$ (1 to 30)<input id="pr" type="number" min="1" max="30"></label><p>${draft.pages.length} pages, listed under ${esc(s.school)}.</p><div class="grid" id="pv"></div>
+ <label class="row"><input type="checkbox" id="own"> These notes are my own work, not copied school materials or textbooks.</label><div class="err" id="err" role="alert"></div><button class="go" id="pub">Publish</button><button class="link" id="bk">Edit watermark</button>`;
+ draft.prev.forEach(c=>$("pv").append(c));$("bk").onclick=editor;
+ $("pub").onclick=()=>{const g=i=>$(i).value.trim(),price=+g("pr");
+  if(!["t","d","sub","lv","ex","yr"].every(g)||!(price>=1&&price<=30))return $("err").textContent="Fill in every field, with a price from 1 to 30.";
+  if(!$("own").checked)return $("err").textContent="Confirm the notes are your own work.";
+  notes.unshift({id:nid++,mine:true,school:s.school,seller:s.name.trim(),title:g("t"),desc:g("d"),sub:g("sub"),level:g("lv"),exam:g("ex"),year:+g("yr"),price,pages:draft.pages.length,prev:draft.prev,reviews:[]});tab("Sell")};scrollTo(0,0)}
+function admin(){view.innerHTML=`<h1>Reports</h1><p>Reports from students.</p>${reports.map((r,i)=>`<div class="item"><b>${esc(r.n.title)}</b><br>${esc(r.why)}<br><button class="link" data-ok="${i}">Dismiss</button> <button class="link" data-rm="${i}">Remove listing</button></div>`).join("")||"<p>All clear. No reports to review.</p>"}`;
+ on("[data-ok]",e=>{reports.splice(e.dataset.ok,1);admin()});on("[data-rm]",e=>{const n=reports[e.dataset.rm].n;n.removed=true;reports=reports.filter(r=>r.n!==n);admin()})}
+render();
+</script>
+<style>.hbar{height:.7rem;border-radius:1rem;background:var(--sun);margin:.2rem 0 .7rem}
+.hero{background:var(--blue);color:var(--on);border-radius:1.5rem;padding:1.4rem;box-shadow:.4rem .4rem 0 var(--sun);margin-bottom:1rem}.hero b{display:block;font-size:3rem;line-height:1.2}</style>
+<script>
+const ADMIN="admin@passdown.edu";
+const PLACES={Singapore:null,
+Malaysia:{Selangor:[["Sunway University","University"],["Taylor’s University","University"]],"Kuala Lumpur":[["Universiti Malaya","University"],["Victoria Institution","Secondary"]]},
+Australia:{"New South Wales":[["University of Sydney","University"],["Sydney Boys High School","High school"]],Victoria:[["University of Melbourne","University"],["Melbourne High School","High school"]]},
+"United States":{California:[["Stanford University","University"],["Lowell High School","High school"]],"New York":[["Columbia University","University"],["Stuyvesant High School","High school"]]}};
+SCHOOLS["High school"]=[];LEVELS["High school"]=["Year 9","Year 10","Year 11","Year 12"];
+const SG=Object.entries(SCHOOLS).flatMap(([t,a])=>a.map(x=>[x[0],t,x[1]]));
+for(const states of Object.values(PLACES))for(const [st,a] of Object.entries(states||{}))for(const [n,t] of a)SCHOOLS[t].push([n,st]);
+let co="Singapore",st="";
+school=v=>{const states=PLACES[co];
+ v.innerHTML=`<h1>Where do you study?</h1><label for="co">Country</label><select id="co">${opts(Object.keys(PLACES),co,"Choose a country")}</select>
+ ${states?`<label for="st">State</label><select id="st">${opts(Object.keys(states),st,"Choose a state")}</select>`:""}<label for="q">Search schools</label><input id="q" type="search" placeholder="Start typing your school’s name"><div id="list"></div>`;
+ const draw=()=>{const all=states?(states[st]||[]).map(([n,t])=>[n,t,st]):co?SG:[],q=$("q").value.trim().toLowerCase();
+  $("list").innerHTML=!q?"":all.filter(x=>x[0].toLowerCase().includes(q)).map(x=>`<button class="school" data-n="${x[0]}" data-t="${x[1]}"><span>${x[0]}<small>${x[1]}</small></span></button>`).join("")||"<p>No schools to show yet.</p>";
+  on("[data-n]",e=>{s.school=e.dataset.n;s.type=e.dataset.t;s.level="";go(3)})};
+ $("co").onchange=e=>{co=e.target.value;st="";school(v)};if($("st"))$("st").onchange=e=>{st=e.target.value;school(v)};$("q").oninput=draw;draw()};
+const emailView=email;
+email=v=>{emailView(v);v.insertAdjacentHTML("beforeend",`<br><button class="link" id="adm">Look around as admin</button>`);
+ $("adm").onclick=()=>{Object.assign(s,{email:ADMIN,school:"Raffles Institution",type:"Junior college",level:"JC1",name:"Admin"});go(4)}};
+const enter=done;
+done=v=>{enter(v);const t=$("tabs");t.style.display="flex";
+ [...t.children].find(b=>b.textContent==="Admin").hidden=s.email!==ADMIN;
+ if(!$("out")){t.insertAdjacentHTML("beforeend",`<button id="out">Log out</button>`);$("out").onclick=()=>{t.style.display="none";$("bar").hidden=false;document.querySelector("main").className="";s.email="";go(0);$("land").style.display="";document.querySelector("main").style.display="none";scrollTo(0,0)}}};
+const baseListing=listing;
+listing=n=>{baseListing(n);$("why").outerHTML=`<button class="link" id="rep0">Report this listing</button><div id="why" class="chips"></div>`;
+ $("rep0").onclick=()=>{$("why").innerHTML=["Copied school materials or textbook","Not as described","Something else"].map(r=>`<button class="chip">${r}</button>`).join("");
+  on("#why .chip",b=>{reports.push({n,why:b.textContent});$("why").innerHTML="<p>Report sent to the admin.</p>";$("rep0").remove()})}};
+dash=()=>{const mine=notes.filter(n=>n.mine&&!n.removed),count=n=>sales.filter(x=>x===n).length,total=sales.reduce((a,n)=>a+n.price,0),top=Math.max(1,...mine.map(n=>count(n)*n.price));
+ view.innerHTML=`<h1>Nice to see you, ${esc(s.name.split(" ")[0])}</h1><div class="hero">Total earnings<b>S$${total}</b>before fees</div>
+ <div class="grid"><div class="stat">Sales<b>${sales.length}</b></div><div class="stat">Live listings<b>${mine.length}</b></div></div><button class="go" id="up">Sell new notes</button><h2>How your notes are doing</h2>
+ ${mine.map(n=>`<div class="item">${tag(n)}<br><b>${esc(n.title)}</b><br><small>${count(n)} sold, S$${count(n)*n.price} earned</small><div class="hbar" style="width:${Math.max(3,count(n)*n.price/top*100)}%"></div></div>`).join("")||"<p>Nothing listed yet. Your juniors are waiting.</p>"}`;
+ $("up").onclick=upload;on("[data-sim]",e=>{if(!sales.length)confetti();sales.push(notes.find(n=>n.id==e.dataset.sim));dash()})};
+render();
+</script>
+<style>#pv img{width:100%;border:2px solid var(--line);border-radius:.6rem}</style>
+<script>
+email=signupEmail;
+let users={},store,requests=[],mode="signup";
+const dbp=new Promise(res=>{try{indexedDB.deleteDatabase("passdown");const r=indexedDB.open("passdown-demo",1);r.onupgradeneeded=()=>r.result.createObjectStore("k");r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
+function save(){if(s.step===4&&s.email){users[s.email]={pw:s.pw||users[s.email]?.pw,school:s.school,type:s.type,level:s.level,name:s.name};
+  notes.forEach(n=>{if(n.mine&&!n.owner){n.owner=s.email;n.bytes=draft.bytes;n.buyers=[]}if(n.reviewed&&!n.reviewers.includes(s.email))n.reviewers.push(s.email)});
+  lib.forEach(n=>{if(!n.buyers.includes(s.email)){n.buyers.push(s.email);sales.push(n)}})}
+ if(!store)return;
+ store.transaction("k","readwrite").objectStore("k").put({users,nid,requests,sales:sales.map(n=>n.id),reports:reports.map(r=>[r.n.id,r.why]),
+  notes:notes.map(n=>({...n,prev:n.prev.map(c=>c.src||c.toDataURL("image/jpeg",.8))}))},"all")}
+const prepare=()=>notes.forEach(n=>{n.reviewers=n.reviewers||[];n.mine=n.owner===s.email;n.reviewed=n.reviewers.includes(s.email)});
+const enterApp=done;
+done=v=>{lib=notes.filter(n=>n.buyers&&n.buyers.includes(s.email));prepare();enterApp(v);save()};
+const pickSchool=school;
+school=v=>{const u=users[s.email];if(u){Object.assign(s,u);go(4)}else pickSchool(v)};
+read=async n=>{view.innerHTML=`<h1>${esc(n.title)}</h1><button class="go" id="dl">Download PDF</button><div class="err" id="err" role="alert"></div><button class="link" id="li">View listing and review</button>`;
+ $("li").onclick=()=>listing(n);scrollTo(0,0);
+ $("dl").onclick=async()=>{const err=$("err");err.textContent="Preparing your copy…";
+  try{const data=new Blob([n.bytes],{type:"application/pdf"}),filename=(n.title.replace(/[^\w ]+/g,"").trim()||"notes")+".pdf";
+   const dl=window.claude&&await claude.use("downloads");
+   if(dl)await dl.save({filename,data});else{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;a.click()}
+   err.textContent=""}catch(e){err.textContent="The download didn’t finish. Please try again."}}};
+document.addEventListener("click",()=>setTimeout(save,300));
+dbp.then(d=>{if(!d)return;const r=d.transaction("k").objectStore("k").get("all");r.onsuccess=()=>{store=d;const x=r.result;if(!x)return;
+ users=x.users;nid=x.nid;requests=x.requests||[];notes=x.notes.map(n=>({...n,prev:n.prev.map(u=>{const i=new Image();i.src=u;return i})}));
+ const by=id=>notes.find(n=>n.id===id);sales=x.sales.map(by);reports=x.reports.map(([id,why])=>({n:by(id),why}))}});
+render();
+</script>
+<style>
+#land{overflow:hidden}#land section{max-width:30rem;margin:auto;padding:4rem 1.25rem}
+#land h1{font-size:3.2rem;line-height:1;margin:0 0 1rem}#land h2{font-size:2.1rem;line-height:1.1;margin:0 0 1rem}
+.hl{background:linear-gradient(var(--sun),var(--sun)) 0 88%/0 .38em no-repeat;animation:swipe .9s .5s forwards}
+@keyframes swipe{to{background-size:100% .38em}}
+.stack{position:relative;height:13rem;margin:2rem 0}
+.sheet{position:absolute;width:10rem;height:12rem;padding:1rem;border-radius:1rem;background:var(--card);border:2px solid var(--line);box-shadow:0 .8rem 1.5rem #0002;font-weight:800;animation:float 4s ease-in-out infinite;rotate:var(--r)}
+.sheet:after{content:"";display:block;height:6rem;margin-top:.8rem;background:repeating-linear-gradient(var(--line) 0 .4rem,transparent .4rem 1.1rem)}
+@keyframes float{50%{translate:0 -.8rem}}
+.rise{opacity:0;transform:translateY(3rem) scale(.96);transition:.7s cubic-bezier(.2,1.3,.4,1)}.rise.in{opacity:1;transform:none}
+.step{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:1.25rem;padding:1.2rem;margin-bottom:1rem}.step b{display:block;font-size:1.25rem}
+#earn{background:var(--blue);color:var(--on);border-radius:2rem}
+#calc{background:var(--sun);color:#1d1b3a;border-radius:1.25rem;padding:1.2rem}#calc output{display:block;font-size:3rem;font-weight:800}#calc input{padding:0}
+.ticker{display:flex;gap:.6rem;white-space:nowrap;font-size:1.5rem;padding:1rem 0}.ticker .tag{font-size:1.3rem;padding:.3rem 1rem}
+#prog{position:fixed;top:env(safe-area-inset-top,0px);left:0;height:.3rem;background:var(--sun);z-index:5}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}.rise{opacity:1;transform:none;transition:none}.hl{animation:none;background-size:100% .38em}}
+</style>
+<script>
+(()=>{
+const step=(t,d)=>`<div class="step rise"><b>${t}</b>${d}</div>`;
+const land=document.createElement("div");land.id="land";
+land.innerHTML=`<div id="prog"></div>
+<div class="top"><span class="logo">Passdown</span><span><button id="li2">Log in</button> <button id="in2">Sign up</button></span></div><section class="intro"><h1>Good notes,<br><span class="hl">passed down.</span></h1><p>Study smarter with notes from your own school. Or get paid for the ones you already wrote.</p>
+<button class="go" data-to="learn">Find study notes</button><button class="go" data-to="earn" style="background:var(--sun);color:#1d1b3a">Sell your notes</button>
+<div class="stack" aria-hidden="true"><div class="note3 n1"><header>Mathematics</header><b>Vectors</b><em>a · b = |a||b| cos θ</em><i></i></div><div class="note3 n2"><header>Chemistry</header><b>Organic reactions</b><em>alkene + H₂ → alkane</em><i></i></div><div class="note3 n3"><header>Economics</header><b>Demand and supply</b><svg viewBox="0 0 100 60"><path d="M8 4V54H96" fill="none" stroke="#1d1b3a" stroke-width="2"/><path d="M16 10L86 48" stroke="#2f3edb" stroke-width="3"/><path d="M16 48L86 10" stroke="#e0662b" stroke-width="3"/></svg></div></div></section>
+${[0,1].map(r=>{const a="Mathematics,English,Science,Biology,Chemistry,Physics,History,Geography,Economics,Literature,Computing,Business,Accounting,Psychology,Art,Music,Further Mathematics,Statistics,Calculus,Algebra,Geometry,Trigonometry,Combined Science,Social Studies,Sociology,Philosophy,Politics,Law,Media Studies,Film Studies,Drama,Dance,Design and Technology,Food and Nutrition,Physical Education,Health Science,Environmental Science,Marine Science,Astronomy,Geology,Anatomy,Physiology,Microbiology,Biochemistry,Genetics,Neuroscience,Pharmacology,Nursing,Medicine,Dentistry,Public Health,Sports Science,Engineering,Mechanical Engineering,Electrical Engineering,Civil Engineering,Chemical Engineering,Aerospace Engineering,Electronics,Robotics,Architecture,Urban Planning,Computer Science,Programming,Data Science,Artificial Intelligence,Cybersecurity,Information Systems,Web Development,Game Design,Graphic Design,Animation,Photography,Fashion Design,Interior Design,Finance,Marketing,Management,Entrepreneurship,Human Resources,Supply Chain,Tourism,Hospitality,Communications,Journalism,Linguistics,French,Spanish,German,Japanese,Korean,Religious Studies,Ethics,Anthropology,Archaeology,International Relations,Criminology,Education,Social Work,Logic,General Studies".split(",").filter((n,i)=>i%2===r).map((n,i)=>`<span class="tag" style="--h:${(i*47+r*25)%360}">${n}</span>`).join("");return `<div class="marq" aria-hidden="true"><div class="${r===1?"rev":""}"><span>${a}</span><span>${a}</span></div></div>`}).join("")}
+<section id="learn"><h2 class="rise">Find your study edge</h2>${step("Find your school’s notes","Filter by subject and level.")}${step("Peek before you pay","Two preview pages and reviews from real buyers.")}${step("Pay online or in person","Choose what suits you. In-person payments need the seller to accept first.")}${step("Download and revise","Your copy is ready in My Library.")}</section>
+<section id="earn"><h2 class="rise">Earn from what you know</h2>${step("Upload your PDF","Your own work only. No textbooks or school handouts.")}${step("Pick 2 preview pages","Watermark them your way.")}${step("Get paid your way","Buyers pay online or in person. Accept requests and tick off who has paid on your dashboard.")}
+<div id="calc" class="rise"><label>Price: S$<span id="pv1">5</span><input type="range" id="r1" min="1" max="30" value="5"></label><label>Copies sold: <span id="pv2">10</span><input type="range" id="r2" min="1" max="100" value="10"></label><output id="tot">S$50</output>before fees. Notes you’ve already written could start earning for you.</div></section>
+<section><h2 class="rise">Parents, you can breathe easy</h2><p class="rise">Built around students’ own schools, with checks along the way.</p>${step("See before buying","Two preview pages are shown before any money changes hands.")}${step("Original work only","Sellers must confirm the notes are their own.")}${step("Online or in person","Pay online, or pay the seller in person once they accept. Meet in a public spot at school.")}${step("Speak up anytime","Every listing has a report button.")}<div class="rise"><button class="go" data-go>Get started</button></div></section>`;
+document.body.prepend(land);const main=document.querySelector("main");main.style.display="none";
+const show=on=>{land.style.display=on?"":"none";main.style.display=on?"none":"";scrollTo(0,0)};
+const open=m=>{mode=m;go(0);show(false)};$("in2").onclick=()=>open("signup");$("li2").onclick=()=>open("login");
+land.querySelector("[data-go]").onclick=()=>open("signup");
+land.querySelectorAll("[data-to]").forEach(b=>b.onclick=()=>$(b.dataset.to).scrollIntoView({behavior:"smooth"}));
+main.querySelector(".logo").onclick=()=>{if(s.step===0)show(true)};
+const calc=()=>{$("pv1").textContent=$("r1").value;$("pv2").textContent=$("r2").value;$("tot").textContent="S$"+$("r1").value*$("r2").value};
+$("r1").oninput=$("r2").oninput=calc;
+const io=new IntersectionObserver(a=>a.forEach(e=>e.isIntersecting&&e.target.classList.add("in")),{threshold:.15});
+land.querySelectorAll(".rise").forEach(e=>io.observe(e));
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+addEventListener("scroll",()=>{const d=document.documentElement;$("prog").style.width=scrollY/Math.max(1,d.scrollHeight-innerHeight)*100+"%";},{passive:true});
+})();
+</script>
+<style>
+html{scroll-behavior:smooth}
+html{scrollbar-width:none}::-webkit-scrollbar{display:none}
+#land{overflow:clip}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;display:flex;justify-content:space-between;align-items:center;padding:.8rem 1.25rem;background:var(--bg)}
+#in2{border:0;border-radius:2rem;padding:.55rem 1rem;background:var(--blue);color:var(--on);font:800 .95rem Figtree,system-ui,sans-serif;cursor:pointer}
+.marq{overflow:hidden;padding:.4rem 0;font-size:1.25rem}.marq>div{display:flex;width:max-content;animation:run 30s linear infinite}.marq>div.rev{animation-direction:reverse;animation-duration:36s}
+.marq span span{margin-right:.7rem;padding:.35rem 1rem;font-size:1.2rem}@keyframes run{to{transform:translateX(-50%)}}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:.8rem;margin:.6rem 0 1.2rem;border:0;border-radius:1rem;cursor:pointer;background:linear-gradient(90deg,#2f3edb var(--f,50%),#2f3edb33 var(--f,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:1.7rem;height:1.7rem;border-radius:50%;background:#fff;border:.4rem solid #2f3edb;box-shadow:0 .2rem .5rem #0004;transition:transform .15s}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25)}
+input[type=range]::-moz-range-thumb{width:1rem;height:1rem;border-radius:50%;background:#fff;border:.4rem solid #2f3edb}
+#tot.bump{animation:bump .3s}@keyframes bump{50%{transform:scale(1.08)}}
+#land h1{animation:up .7s both}#land h1+p{animation:up .7s .15s both}@keyframes up{from{opacity:0;transform:translateY(1.5rem)}}
+#land .step.rise:nth-of-type(odd):not(.in){transform:translateX(-3rem)}#land .step.rise:nth-of-type(even):not(.in){transform:translateX(3rem)}
+.go{transition:transform .15s,box-shadow .15s}.go:hover{transform:translateY(-2px);box-shadow:0 .5rem 1rem #0002}.go:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.marq>div,#land h1,#land h1+p,#tot.bump{animation:none}#land .step.rise{transform:none!important}}
+</style>
+<script>
+(()=>{
+const fill=e=>e.style.setProperty("--f",(e.value-e.min)/(e.max-e.min)*100+"%");
+document.addEventListener("input",e=>{if(e.target.type!=="range")return;fill(e.target);const t=$("tot");if(t){t.classList.remove("bump");void t.offsetWidth;t.classList.add("bump")}});
+new MutationObserver(()=>document.querySelectorAll("input[type=range]").forEach(fill)).observe($("view"),{childList:true,subtree:true});
+["r1","r2"].forEach(i=>fill($(i)));
+/* ease mouse-wheel steps; touch and trackpads stay native */
+if(matchMedia("(pointer:fine) and (prefers-reduced-motion:no-preference)").matches){let goal=0,raf=0;
+ const stop=()=>{cancelAnimationFrame(raf);raf=0;document.documentElement.style.scrollBehavior=""};
+ const tick=()=>{const d=goal-scrollY;if(Math.abs(d)<2){scrollTo(0,goal);return stop()}scrollTo(0,scrollY+Math.sign(d)*Math.max(1,Math.abs(d)*.14));raf=requestAnimationFrame(tick)};
+ addEventListener("wheel",e=>{if(e.ctrlKey||e.deltaMode||Math.abs(e.deltaY)<50||e.target.closest("select,textarea"))return stop();e.preventDefault();
+  if(!raf){goal=scrollY;document.documentElement.style.scrollBehavior="auto";raf=requestAnimationFrame(tick)}
+  goal=Math.max(0,Math.min(document.documentElement.scrollHeight-innerHeight,goal+e.deltaY))},{passive:false});
+ ["mousedown","keydown"].forEach(t=>addEventListener(t,stop));}
+})();
+</script>
+<style>::selection{background:#ffd23f;color:#1d1b3a}#earn ::selection{background:#fff;color:#2f3edb}#calc::selection,#calc ::selection{background:#2f3edb;color:#fff}
+.marq:hover>div,.marq:active>div{animation-play-state:paused}
+#li2{border:2px solid var(--blue);border-radius:2rem;padding:.4rem .9rem;background:none;color:var(--blue);font:800 .95rem Figtree,system-ui,sans-serif;cursor:pointer}</style>
+<script>
+Object.assign(HUE,{Science:170,Geography:90,Literature:320,Accounting:60,Art:350,Music:250,Psychology:290});
+email=v=>{const inn=mode==="login";
+ v.innerHTML=`<h1>${inn?"Welcome back":"Create your account"}</h1><p>Use your school email.</p><label for="em">School email</label><input id="em" type="email" autocomplete="email">
+ <label for="pw">Password</label><input id="pw" type="password" autocomplete="${inn?"current-password":"new-password"}" placeholder="${inn?"Your password":"At least 8 characters"}">
+ <div class="err" id="err" role="alert"></div><button class="go" id="next">${inn?"Log in":"Sign up"}</button><button class="link" id="sw">${inn?"New here? Sign up":"Have an account? Log in"}</button>`;
+ const submit=async()=>{const e=$("em").value.trim().toLowerCase(),err=$("err"),word=$("pw").value;
+  if(!/^[^\s@]+@[^\s@]+$/.test(e)||!/[@.](edu|edu\.[a-z]{2}|ac\.[a-z]{2})$/.test(e))return err.textContent="Enter a school email address.";
+  if(word.length<8)return err.textContent="Passwords need at least 8 characters.";
+  const pw=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(e+":"+word)))).join(".");
+  if(inn){if(users[e]?.pw&&users[e].pw!==pw)return err.textContent="That password is wrong.";if(!users[e])return err.textContent="No account with that email yet. Sign up first.";Object.assign(s,users[e],{email:e,pw:users[e].pw||pw});go(4)}
+  else{if(users[e])return err.textContent="You already have an account. Log in instead.";Object.assign(s,{email:e,pw,name:"",level:"",school:null});go(2)}};
+ $("next").onclick=submit;$("pw").onkeydown=$("em").onkeydown=x=>{if(x.key==="Enter")submit()};$("sw").onclick=()=>{mode=inn?"signup":"login";render()}};
+const listingBase=listing;
+listing=n=>{listingBase(n);if(n.mine||lib.includes(n))return;
+ const r=requests.find(x=>x.id===n.id&&x.buyer===s.email),waiting=r&&r.status!=="declined";
+ $("pay").insertAdjacentHTML("afterend",waiting?`<div class="note">${r.status==="accepted"?`Accepted! Pay S$${n.price} to ${esc(n.seller)} in a public spot at school. Your download unlocks once they mark it paid.`:"Request sent. Waiting for the seller to accept."}</div>`
+ :`${r?"<p>The seller declined your last request.</p>":""}<button class="link" id="irl">Pay in person instead</button>`);
+ if(waiting){if(r.status==="accepted")$("buy").hidden=true;return}
+ $("irl").onclick=()=>{if(r)r.status="pending";else requests.push({id:n.id,buyer:s.email,status:"pending"});listing(n)}};
+const dashBase=dash;
+dash=()=>{dashBase();
+ const rows=requests.map(r=>({r,n:notes.find(n=>n.id===r.id),u:users[r.buyer]||{}})).filter(({r,n})=>n&&n.mine&&r.status!=="declined"&&(r.status==="paid"||!n.buyers.includes(r.buyer)));
+ const count=t=>rows.filter(x=>x.r.status===t).length,btn=(i,a,t)=>`<button class="link" data-i="${i}" data-a="${a}">${t}</button>`;
+ view.querySelector(".grid").insertAdjacentHTML("afterend",`<h2>Pay in person</h2><p>${count("pending")} to answer, ${count("accepted")} still to pay.</p>${rows.map(({r,n,u},i)=>`<div class="item"><b>${esc(u.name||r.buyer)}</b><br><small>${esc(r.buyer)}${u.level?", "+esc(u.level):""}</small><br>${esc(n.title)}, S$${n.price}<br>${r.status==="pending"?btn(i,"accepted","Accept")+" &nbsp; "+btn(i,"declined","Decline"):r.status==="accepted"?btn(i,"paid","Mark as paid"):"Paid"}</div>`).join("")||"<p>No requests yet.</p>"}`);
+ on("[data-a]",e=>{const{r,n}=rows[e.dataset.i],a=e.dataset.a;
+  if(a==="paid"){if(!e.dataset.sure){e.dataset.sure=1;e.textContent="Tap again to confirm you got the money";return}n.buyers.push(r.buyer);sales.push(n);confetti()}
+  r.status=a;dash()})};
+render();
+</script>
+<style>
+.shelf{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:.8rem}
+.tile{padding:0;margin:0;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s}.tile:hover{transform:translateY(-4px)}
+.tile img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;border-bottom:2px solid var(--line);background:#fff}.tile div{padding:.6rem .7rem}.tile b{display:block;line-height:1.25;margin:.3rem 0}
+.banner{background:#2f3edb;color:#fff;border-radius:1.5rem;padding:1.3rem;box-shadow:.4rem .4rem 0 var(--sun);margin-bottom:1.2rem}.banner h1{margin:0}.banner small{font-size:1rem}
+.blank{text-align:center;padding:2rem 1rem;border:2px dashed var(--blue);border-radius:1.5rem;margin-top:1rem}
+.big{display:flex;align-items:center;gap:1rem;width:100%;text-align:left;border:0;border-radius:1.5rem;padding:1.3rem;margin:.8rem 0;background:var(--sun);color:#1d1b3a;font:inherit;cursor:pointer;transition:transform .2s}.big:hover{transform:translateY(-3px)}
+.big i{flex:none;width:3rem;height:3rem;border-radius:50%;background:#2f3edb;color:#fff;font:400 2rem/2.8rem Figtree,sans-serif;text-align:center}.big b{display:block;font-size:1.25rem}
+.drop{display:block;text-align:center;padding:2.5rem 1rem;border:3px dashed var(--blue);border-radius:1.5rem;background:var(--card);cursor:pointer}.drop:hover{background:#ffd23f33}
+.drop span{display:inline-block;margin-top:1rem;padding:.7rem 1.4rem;border-radius:2rem;background:var(--blue);color:var(--on);font-weight:800}.drop b{display:block;font-size:1.3rem}
+#f{position:absolute;opacity:0;width:1px;height:1px}#f:focus-visible+*,.drop:focus-within{outline:3px solid var(--blue)}
+</style>
+<script>
+card=(n,extra="")=>`<button class="item tile" data-id="${n.id}"><img alt="Preview page" src="${n.prev[0].src||n.prev[0].toDataURL()}"><div>${tag(n)}<b>${esc(n.title)}</b><span class="price">S$${n.price}</span><br><small>${esc(n.seller)}, ${n.level}<br>${extra}</small></div></button>`;
+home=()=>{const all=Object.values(SCHOOLS).flat().map(x=>x[0]).filter(x=>x!==s.school);
+ const pool=notes.filter(n=>!n.removed&&(browse?others.includes(n.school):n.school===s.school)).sort((a,b)=>avg(b)-avg(a));
+ const uniq=k=>[...new Set(pool.map(n=>n[k]))];
+ view.innerHTML=`<div class="banner"><h1>Hi, ${esc(s.name)}!</h1><small>${esc(s.school)}</small></div>
+ <label class="row"><input type="checkbox" id="br" ${browse?"checked":""}> Browse other schools</label>
+ ${browse?`<input id="add" type="search" placeholder="Search a school to add"><div id="found" class="chips"></div><div class="chips">${others.map(o=>`<button class="chip" data-rm="${esc(o)}">${esc(o)} ✕</button>`).join("")}</div>`:""}
+ <div class="drops"><select data-f="sub" aria-label="Subject">${opts(Object.keys(HUE).sort(),filt.sub,"All subjects")}</select><select data-f="level" aria-label="Level">${opts([...new Set(browse&&others.length?others.flatMap(o=>LEVELS[typeOf(o)]):LEVELS[s.type])],filt.level,"All levels")}</select></div>
+ <h2>${browse?"From other schools":"Suggested from your school"}</h2><div id="res"></div>`;
+ const hits=pool.filter(n=>["sub","level","exam"].every(k=>!filt[k]||n[k]===filt[k])&&(!filt.rating||avg(n)>=filt.rating));
+ $("res").innerHTML=hits.length?`<div class="shelf">${hits.map(n=>card(n)).join("")}</div>`:`<div class="blank"><b>${pool.length?"Nothing matches those filters":browse&&!others.length?"Search for a school above":"This shelf is waiting for its first notes"}</b><p>${pool.length?"Try loosening one.":"Good notes start with one person sharing."}</p></div>`;
+ if($("first"))$("first").onclick=()=>tab("Sell");
+ $("br").onchange=e=>{browse=e.target.checked;others=[];filt={};home()};
+ if(browse)$("add").oninput=e=>{const q=e.target.value.trim().toLowerCase();$("found").innerHTML=q?all.filter(x=>x.toLowerCase().includes(q)&&!others.includes(x)).slice(0,6).map(x=>`<button class="chip">${x}</button>`).join(""):"";on("#found .chip",b=>{others.push(b.textContent);home()})};
+ on("[data-rm]",e=>{others=others.filter(o=>o!==e.dataset.rm);home()});on("[data-f]",e=>{filt[e.dataset.f]=e.value;home()},"onchange");cards()};
+const myRequests=()=>requests.map(r=>({r,n:notes.find(n=>n.id===r.id),u:users[r.buyer]||{}})).filter(({r,n})=>n&&n.mine&&r.status!=="declined"&&(r.status==="paid"||!n.buyers.includes(r.buyer)));
+dash=()=>{const mine=notes.filter(n=>n.mine&&!n.removed),sold=sales.filter(x=>x.mine),open=myRequests().filter(x=>x.r.status!=="paid").length,due=myRequests().filter(x=>x.r.status==="accepted");
+ view.innerHTML=`<div class="sellgrid"><div><h1>Your shop</h1><div class="earn2"><small>Total earnings</small><b>S$${sold.reduce((a,n)=>a+n.price,0)+due.reduce((a,x)=>a+x.n.price,0)}</b>${due.length?`<small>Includes S$${due.reduce((a,x)=>a+x.n.price,0)} still to collect in person</small>`:""}<div><span><strong>${sold.length+due.length}</strong>sold</span><span><strong>${mine.length}</strong>listed</span></div></div>
+ <div class="duo"><button class="big" id="up"><i>+</i><span><b>Sell new notes</b>Upload a PDF and set your price</span></button>
+ <button class="big" id="irlp" style="background:var(--card);color:var(--ink);border:2px solid var(--line)"><i>${open}</i><span><b>Pay in person</b>${myRequests().filter(x=>x.r.status!=="paid").map(x=>esc(x.u.name||x.r.buyer)+(x.r.status==="pending"?" wants to buy":" still to pay")).join("<br>")||"No new requests"}</span></button></div></div><div><h2>Your listings</h2>${mine.length?`<div class="shelf">${mine.map(n=>card(n,sold.filter(x=>x===n).length+" sold")).join("")}</div>`:`<div class="blank">Nothing listed yet. Your juniors are waiting.</div>`}</div></div>`;
+ $("up").onclick=()=>upload();$("irlp").onclick=()=>inPerson();on(".item[data-id]",e=>{listing(notes.find(n=>n.id==e.dataset.id));$("bk").textContent="Back to your shop";$("bk").onclick=dash})};
+function inPerson(){const rows=myRequests(),btn=(i,a,t,c="chip")=>`<button class="${c}" data-i="${i}" data-a="${a}">${t}</button>`;
+ view.innerHTML=`<button class="back" id="bk">Back to your shop</button><h1>Pay in person</h1>${rows.map(({r,n,u},i)=>`<div class="item"><b>${esc(u.name||r.buyer)}</b><br><small>${esc(r.buyer)}</small><br>${esc(n.title)}, S$${n.price}<div class="chips" style="margin:.6rem 0 0">${r.status==="pending"?btn(i,"accepted","Accept")+btn(i,"declined","Decline"):r.status==="accepted"?btn(i,"paid","Mark as paid"):"<b>Paid</b>"}</div></div>`).join("")||`<div class="blank">No requests yet.</div>`}`;
+ $("bk").onclick=dash;on("[data-a]",e=>{const{r,n}=rows[e.dataset.i],a=e.dataset.a;
+  if(a==="paid"){if(!e.dataset.sure){e.dataset.sure=1;e.textContent="Tap again to confirm you got the money";return}n.buyers.push(r.buyer);sales.push(n);confetti()}
+  r.status=a;inPerson()});scrollTo(0,0)}
+const uploadBase=upload;
+upload=()=>{uploadBase();const f=$("f");f.insertAdjacentHTML("beforebegin",`<label class="drop" for="f"><b>Drop in your best notes</b>PDF, 2 to 100 pages<br><span>Choose PDF</span></label>`);scrollTo(0,0)};
+const viewListing=listing;
+listing=n=>{viewListing(n);if(n.mine&&$("rep0"))$("rep0").remove();scrollTo(0,0)};
+render();
+</script>
+<style>
+.marq>div{animation-duration:150s}.marq>div.rev{animation-duration:170s}
+.stack{height:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}
+.sheet{position:static;width:auto;min-width:0;height:11rem;padding:.8rem;rotate:0deg;font-size:.9rem;overflow:hidden;border-top:.6rem solid #2f3edb}.sheet+.sheet{border-top-color:#ffd23f}.sheet+.sheet+.sheet{border-top-color:#2f9e6b}
+#land .rise{transform:translateY(1.25rem)!important;transition:opacity .6s ease,transform .6s ease}#land .rise.in{transform:none!important}
+#land .step:nth-of-type(3){transition-delay:.08s}#land .step:nth-of-type(4){transition-delay:.16s}#land .step:nth-of-type(5){transition-delay:.24s}
+.sellgrid .hero{padding:1rem 1.2rem;margin:0}.sellgrid .hero b{font-size:2.3rem}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-top:1rem}.duo .big{flex-direction:column;align-items:flex-start;gap:.5rem;margin:0;padding:1rem;font-size:.85rem}
+.sellgrid .shelf{display:flex;overflow-x:auto;padding:.3rem 0 .6rem}.sellgrid .tile{flex:0 0 9.5rem}
+@media(min-width:800px){
+#land .intro{max-width:64rem}
+#land .intro{display:grid;grid-template-columns:1.1fr 1fr;column-gap:3rem;align-content:center}#land .intro>*{grid-column:1}#land .intro .stack{grid-column:2;grid-row:1/span 4;align-self:center;margin:0}.sheet{height:16rem}
+main.app:has(.sellgrid,.banner){max-width:62rem}
+.shelf{grid-template-columns:repeat(auto-fill,minmax(11rem,1fr))}
+.sellgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:2rem;align-items:start}.sellgrid .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr))}}
+</style>
+<style>
+.marq{-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.marq>div{animation-duration:240s}.marq>div.rev{animation-duration:270s}
+#land .intro .stack{display:block;position:relative;height:21rem;width:100%;max-width:23rem;justify-self:center;margin:2rem auto 0}
+.note3{position:absolute;width:58%;height:14rem;overflow:hidden;background:#fff;color:#1d1b3a;border-radius:1.1rem;box-shadow:0 1rem 2.5rem #1d1b3a2e;transition:translate .25s;animation:float 5s ease-in-out infinite}
+.note3 header{padding:.6rem .9rem;font-weight:800;background:#2f3edb;color:#fff}.note3 b{display:block;padding:.7rem .9rem .3rem;line-height:1.2}.note3 em{display:block;margin:0 .9rem;padding:.3rem .5rem;border-radius:.4rem;background:#ffd23f66;font-size:.8rem}
+.note3 i{display:block;height:5rem;margin:.8rem .9rem;background:repeating-linear-gradient(#e7e1d5 0 .35rem,transparent .35rem 1rem)}.note3 svg{display:block;width:80%;margin:.5rem auto}
+.n1{left:0;top:0;rotate:-7deg}.n2{left:21%;top:3.2rem;rotate:-1deg;animation-delay:-1.6s}.n3{left:42%;top:6.4rem;rotate:5deg;animation-delay:-3.2s}
+.n2 header{background:#ffd23f;color:#1d1b3a}.n3 header{background:#1f7a54}.note3:hover{translate:0 -1.2rem}
+@media(prefers-reduced-motion:reduce){.note3{animation:none}}
+</style>
+<style>
+.earn2{position:relative;overflow:hidden;background:#1d1b3a;color:#fff;border-radius:1.5rem;padding:1.4rem}.earn2:after{content:"";position:absolute;right:-3rem;top:-3rem;width:10rem;height:10rem;border-radius:50%;background:#2f3edb}
+.earn2>*{position:relative;z-index:1}.earn2 b{display:block;font-size:3.4rem;line-height:1.2;color:#ffd23f}.earn2 div{display:flex;gap:.5rem;margin-top:.8rem}.earn2 span{flex:1;background:#ffffff1c;border-radius:.8rem;padding:.4rem .6rem;font-size:.85rem}.earn2 strong{display:block;font-size:1.4rem}
+.duo{grid-template-columns:1fr}.duo .big{flex-direction:row;align-items:center;gap:1rem;font-size:.95rem}.duo .big:after{content:"→";margin-left:auto;font-size:1.4rem}
+.back{font-size:0!important;width:2.8rem;height:2.8rem;border-radius:50%!important;border:2px solid var(--line)!important;background:var(--card)!important;cursor:pointer;margin-bottom:.6rem}.back:before{content:"←";font-size:1.4rem;color:var(--blue)}.back[hidden]{display:none}
+.go.ghost{background:var(--card);color:var(--blue);border:2px solid var(--blue)}
+.flag{display:inline-flex;gap:.4rem;align-items:center;margin-top:1.5rem;padding:.6rem 1.1rem;border:2px solid #d32f2f;border-radius:2rem;background:none;color:#d32f2f;font:800 .95rem Figtree,system-ui,sans-serif;cursor:pointer}
+.rate{background:var(--card);border:2px solid #ffd23f;border-radius:1.25rem;padding:1rem;margin:1rem 0}.rate b{display:block}.rate .st{border:0;background:none;font-size:2.4rem;padding:0 .2rem;color:var(--line);cursor:pointer}.rate .st.on{color:#f2b300}
+.spin{width:2.5rem;height:2.5rem;margin:1rem auto;border-radius:50%;border:.35rem solid var(--line);border-top-color:var(--blue);animation:turn .8s linear infinite}@keyframes turn{to{rotate:360deg}}
+#pages canvas{margin-bottom:.8rem}
+</style>
+<script>
+const flag='<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1h2v14H3zM6 2h8l-2 3 2 3H6z"/></svg>';
+function reviewBox(n){const d=document.createElement("div");d.className="rate";
+ if(n.reviewed){d.hidden=true;return d}
+ d.innerHTML=`<b>How were these notes?</b>${[1,2,3,4,5].map(i=>`<button class="st" data-v="${i}" aria-label="${i} stars">★</button>`).join("")}<textarea placeholder="Add a comment (optional)" maxlength="200"></textarea><button class="go" disabled>Post review</button>`;
+ let stars=0;const post=d.querySelector(".go");
+ d.querySelectorAll(".st").forEach(b=>b.onclick=()=>{stars=+b.dataset.v;post.disabled=false;d.querySelectorAll(".st").forEach(x=>x.classList.toggle("on",+x.dataset.v<=stars))});
+ post.onclick=()=>{n.reviews.push([d.querySelector("textarea").value.trim(),stars,s.name]);n.reviewed=true;save();d.remove();$("revs").innerHTML=revList(n)};return d}
+const readBase=read;
+read=async n=>{readBase(n);
+ view.insertAdjacentHTML("afterbegin",`<button class="back" id="lb" aria-label="Back to My Library"></button>`);$("lb").onclick=()=>tab("My Library");
+ $("li").insertAdjacentHTML("beforebegin",`<div id="pages"><div class="spin"></div></div>`);
+ const box=$("pages");
+ try{const doc=await pdfjsLib.getDocument({data:n.bytes.slice(0)}).promise;
+  for(let i=1;i<=doc.numPages&&box.isConnected;i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:600/pg.getViewport({scale:1}).width}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
+   await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;if(i===1)box.innerHTML="";box.append(c)}}
+ catch(e){box.textContent="Couldn’t show the pages here. The download still has them."}};
+const listingPrev=listing;
+listing=n=>{listingPrev(n);const has=lib.includes(n);
+ if($("rv")){["rs","rt","rv"].forEach(i=>$(i).remove())}
+ const head=[...view.querySelectorAll("h2")].find(x=>x.textContent.startsWith("Reviews"));
+ if(has)head.after(reviewBox(n));else if(!n.mine)head.insertAdjacentHTML("afterend","<p><small>Only buyers can leave a review.</small></p>");
+ $("bk").setAttribute("aria-label","Back");
+ if($("irl"))$("irl").className="go ghost";
+ if($("rep0")){$("rep0").className="flag";$("rep0").innerHTML=flag+"Report"}
+ if(n.mine)return;
+ $("buy").onclick=()=>{if(has)return read(n);
+  $("pay").innerHTML=`<div class="rate"><b>Checkout (test mode)</b><p>${esc(n.title)}<br>Total: S$${n.price}<br>Test card ending 4242. No money moves.</p><button class="go" id="ok">Pay S$${n.price}</button></div>`;
+  $("ok").onclick=()=>{$("pay").innerHTML=`<div class="rate"><div class="spin"></div><b style="text-align:center">Processing your payment</b></div>`;const box=$("pay").firstChild;
+   setTimeout(()=>{if(!box.isConnected)return;lib.push(n);save();confetti();read(n)},1200)}}};
+render();
+</script>
+<style>
+.rate[hidden]{display:none}.rvw{background:var(--card);border:2px solid var(--line);border-radius:1rem;padding:.8rem 1rem;margin-bottom:.6rem}.rvw span{color:#f2b300;float:right;letter-spacing:.1em}
+.seg{display:flex;padding:.3rem;margin-bottom:1rem;background:var(--card);border:2px solid var(--line);border-radius:2rem}.seg button{flex:1;border:0;border-radius:2rem;padding:.6rem;background:none;color:var(--soft);font:800 .95rem Figtree,system-ui,sans-serif;cursor:pointer;transition:background .2s}.seg button[aria-pressed=true]{background:var(--blue);color:var(--on)}
+.back{width:2rem!important;height:2rem!important;padding:0!important;border:0!important;background:none!important}
+.back:before,.duo .big:after{content:""!important;display:block;width:.7rem;height:.7rem;border:solid currentColor;border-width:0 0 2px 2px;rotate:45deg}
+.back:before{margin-left:.5rem;color:var(--ink)}.duo .big:after{rotate:225deg;opacity:.6}
+</style>
+<script>
+function revList(n){return n.reviews.map((r,i)=>`<div class="rvw"><b>${esc(r[2]||users[(n.reviewers||[])[i]]?.name||"Buyer")}</b><br>${esc(r[0])}</div>`).join("")||"<p>No reviews yet.</p>"}
+render();
+</script>
+<script>
+library=()=>{view.innerHTML=`<h1>My Library</h1>${lib.length?`<div class="shelf">${lib.map(n=>`<button class="item tile" data-id="${n.id}"><img alt="First page" data-thumb="${n.id}"><div>${tag(n)}<b>${esc(n.title)}</b><small>${esc(n.seller)}</small></div></button>`).join("")}</div>`:`<div class="blank">Your shelf is empty. Grab some notes from Home.</div>`}`;
+ on(".item[data-id]",e=>read(notes.find(n=>n.id==e.dataset.id)));
+ lib.forEach(async n=>{const img=view.querySelector(`[data-thumb="${n.id}"]`);
+  try{const pg=await(await pdfjsLib.getDocument({data:n.bytes.slice(0)}).promise).getPage(1),vp=pg.getViewport({scale:360/pg.getViewport({scale:1}).width}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
+   await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;img.src=c.toDataURL()}catch(e){img.alt="Preview unavailable"}})};
+render();
+</script>
+<style>.shelf .tile img{min-height:8rem}main.app:has(.shelf){max-width:62rem}</style>
+<style>
+input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:3rem!important;height:1.7rem;margin:0;padding:0;border:0;border-radius:2rem;background:var(--line);position:relative;cursor:pointer;transition:background .2s}
+input[type=checkbox]:after{content:"";position:absolute;top:.2rem;left:.2rem;width:1.3rem;height:1.3rem;border-radius:50%;background:#fff;transition:translate .2s}input[type=checkbox]:checked{background:var(--blue)}input[type=checkbox]:checked:after{translate:1.3rem}
+input:not([type=range]):not([type=checkbox]):not([type=file]),textarea{border-radius:1.2rem!important}
+.pills{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.6rem}.pills button{border:2px solid var(--line);border-radius:2rem;padding:.3rem .9rem;background:var(--card);color:var(--ink);font:600 .9rem Figtree,system-ui,sans-serif;cursor:pointer}.pills button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--on)}
+.field{background:var(--card);border:2px solid var(--line);border-radius:1.4rem;padding:1rem;margin-bottom:.8rem}.field>b{display:block;margin-bottom:.5rem}.field em{color:#d32f2f;font-style:normal}.field .pills{margin:0}.field.miss{border-color:#d32f2f;animation:nudge .3s}@keyframes nudge{25%{translate:-6px}75%{translate:6px}}
+.who{display:flex;gap:.8rem;align-items:center}.who i{width:3rem;height:3rem;border-radius:50%;background:var(--sun);color:#1d1b3a;font:800 1.3rem/3rem Figtree,sans-serif;text-align:center}.who small{display:block;color:var(--soft)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:1rem 0}.facts span{background:var(--card);border:2px solid var(--line);border-radius:1rem;padding:.5rem .7rem}.facts small{display:block;color:var(--soft)}
+.veil{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:1.25rem;background:#1d1b3a99}.box{max-width:22rem;width:100%;background:var(--card);border-radius:1.5rem;padding:1.4rem;animation:up .25s}
+.toast{position:fixed;left:50%;translate:-50%;top:calc(1rem + env(safe-area-inset-top,0px));z-index:9;width:max-content;max-width:90%;padding:.8rem 1.2rem;border-radius:2rem;background:#d32f2f;color:#fff;font-weight:800;box-shadow:0 .5rem 1.5rem #0004;animation:up .25s}
+</style>
+<script>
+function toast(t){document.querySelector(".toast")?.remove();const d=document.createElement("div");d.className="toast";d.setAttribute("role","alert");d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3500)}
+reviewBox=n=>{const d=document.createElement("div");d.className="rate";if(n.reviewed){d.hidden=true;return d}
+ d.innerHTML=`<b>Leave a review</b><textarea placeholder="What helped?" maxlength="200"></textarea><button class="go">Post review</button>`;
+ d.querySelector(".go").onclick=()=>{const t=d.querySelector("textarea").value.trim();if(!t)return toast("Write a few words first.");n.reviews.push([t,0,s.name]);n.reviewed=true;save();d.remove();$("revs").innerHTML=revList(n)};return d};
+const arrowUp=(label,go)=>{let b=$("bk");if(!b){b=document.createElement("button");b.id="bk"}b.className="back";b.textContent="";b.setAttribute("aria-label",label);b.onclick=go;view.prepend(b)};
+const pickBase=pick;pick=()=>{pickBase();arrowUp("Back to upload",()=>upload())};
+const editorBase=editor;editor=()=>{editorBase();arrowUp("Change pages",()=>pick())};
+details=()=>{const f=draft.f=draft.f||{t:"",d:"",sub:"",lv:"",yr:"",pr:""};
+ const field=(k,label,body,need=true)=>`<div class="field" data-k="${k}"><b>${label}${need?" <em>*</em>":""}</b>${body}</div>`;
+ const pills=(k,a)=>`<div class="pills">${a.map(x=>`<button data-p="${k}" data-v="${x}" aria-pressed="${f[k]===String(x)}">${x}</button>`).join("")}</div>`;
+ view.innerHTML=`<h1>Check your listing</h1><p><em style="color:#d32f2f">*</em> means required.</p>
+ ${field("t","Title",`<input data-i="t" maxlength="60" aria-label="Title" placeholder="e.g. Vectors, start to finish">`)}
+ ${field("d","Description",`<textarea data-i="d" maxlength="300" aria-label="Description" placeholder="What’s inside? (optional)"></textarea>`,false)}
+ ${field("sub","Subject",pills("sub",Object.keys(HUE)))}${field("lv","Level",pills("lv",LEVELS[s.type]))}${field("yr","Year you took it",pills("yr",[2026,2025,2024,2023]))}
+ ${field("pr","Price in S$ (1 to 30)",`<input data-i="pr" type="number" min="1" max="30" aria-label="Price" inputmode="decimal">`)}
+ <p>${draft.pages.length} pages, listed under ${esc(s.school)}.</p><div class="grid" id="pv"></div><button class="go" id="pub">Publish</button>`;
+ draft.prev.forEach(c=>$("pv").append(c));arrowUp("Edit watermark",()=>editor());
+ on("[data-i]",e=>{},"onfocus");view.querySelectorAll("[data-i]").forEach(e=>{e.value=f[e.dataset.i];e.oninput=()=>{f[e.dataset.i]=e.value;e.closest(".field").classList.remove("miss")}});
+ on("[data-p]",e=>{f[e.dataset.p]=e.dataset.v;e.parentNode.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===e));e.closest(".field").classList.remove("miss")});
+ $("pub").onclick=()=>{const price=+f.pr,bad=["t","sub","lv","yr","pr"].filter(k=>k==="pr"?!(price>=1&&price<=30):k==="t"?f.t.trim().length<3:!f[k]);
+  view.querySelectorAll(".field").forEach(x=>x.classList.toggle("miss",bad.includes(x.dataset.k)));
+  if(bad.length){view.querySelector(".miss").scrollIntoView({block:"center"});return toast(bad.length===1?"One thing left to fill in.":bad.length+" things left to fill in.")}
+  const v=document.createElement("div");v.className="veil";v.innerHTML=`<div class="box" role="dialog" aria-modal="true"><h2>One last check</h2><p>These notes are my own work, not copied school materials or textbooks.</p><button class="go" id="yes">Yes, publish</button><button class="go ghost" id="no">Not yet</button></div>`;document.body.append(v);
+  $("no").onclick=()=>v.remove();$("yes").onclick=()=>{v.remove();notes.unshift({id:nid++,mine:true,school:s.school,seller:s.name.trim(),title:f.t.trim(),desc:f.d.trim(),sub:f.sub,level:f.lv,year:+f.yr,price,pages:draft.pages.length,prev:draft.prev,reviews:[]});save();confetti();tab("Sell")}};scrollTo(0,0)};
+render();
+</script>
+<style>
+.drops{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:.5rem}
+select{appearance:none;-webkit-appearance:none;width:100%;border:2px solid var(--line);border-radius:2rem!important;padding:.7rem 2.2rem .7rem 1rem!important;background:var(--card) linear-gradient(45deg,transparent 50%,#2f3edb 50%) calc(100% - 1.1rem) 55%/.4rem .4rem no-repeat;color:var(--ink);font:600 .95rem Figtree,system-ui,sans-serif;cursor:pointer}
+select{background-image:linear-gradient(45deg,transparent 50%,#2f3edb 50%),linear-gradient(135deg,#2f3edb 50%,transparent 50%)!important;background-position:calc(100% - 1.3rem) 55%,calc(100% - .9rem) 55%!important;background-size:.4rem .4rem!important;background-repeat:no-repeat!important}
+.sec{border-radius:1.6rem;padding:1.2rem;margin-bottom:1rem;background:#2f3edb14}.sec.y{background:#ffd23f2e}.sec.g{background:#1f7a541c}.sec h2{margin:0 0 .8rem}.sec label{display:block;font-weight:600;margin-bottom:.8rem}.sec label input,.sec label textarea,.sec label select{margin-top:.3rem;border-color:transparent}
+.sec .miss{color:#d32f2f}.sec .miss input,.sec .miss select{border-color:#d32f2f}.sec em{color:#d32f2f;font-style:normal}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.combo{position:relative}.menu{position:absolute;left:0;right:0;top:100%;z-index:5;max-height:13rem;overflow:auto;background:var(--card);border-radius:1rem;box-shadow:0 1rem 2rem #0003}.menu:empty{display:none}.menu button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:.6rem 1rem;font:600 1rem Figtree,sans-serif;cursor:pointer}.menu button:hover{background:#2f3edb22}
+.money{display:flex;align-items:center;gap:.6rem;font-size:1.5rem;font-weight:800}
+#pv.zoom>*{cursor:zoom-in}.veil.big1{cursor:zoom-out;background:#1d1b3ae6}.veil.big1 img{max-width:100%;max-height:100%;border-radius:.8rem}
+</style>
+<script>
+document.addEventListener("click",e=>{const box=e.target.closest("#pv");if(!box||$("rep")||!/IMG|CANVAS/.test(e.target.tagName))return;
+ const v=document.createElement("div");v.className="veil big1";const i=new Image();i.alt="Watermarked preview";i.src=e.target.src||e.target.toDataURL();v.append(i);v.onclick=()=>v.remove();document.body.append(v)});
+new MutationObserver(()=>{const b=$("pv");if(b&&!$("rep"))b.classList.add("zoom")}).observe($("view"),{childList:true,subtree:true});
+details=()=>{const f=draft.f=draft.f||{t:"",d:"",sub:"",lv:"",yr:"",pr:""};
+ const lab=(k,t,body,need=true)=>`<label data-k="${k}">${t}${need?" <em>*</em>":""}${body}</label>`;
+ view.innerHTML=`<h1>Almost there</h1>
+ <div class="sec"><h2>Your notes</h2>${lab("t","Title",`<input data-i="t" maxlength="60" placeholder="e.g. Vectors, start to finish">`)}${lab("d","Description",`<textarea data-i="d" maxlength="300" rows="3" placeholder="What’s inside? (optional)"></textarea>`,false)}</div>
+ <div class="sec y"><h2>Where it fits</h2><div class="combo">${lab("sub","Subject",`<input id="subq" autocomplete="off" placeholder="Start typing, e.g. Maths">`)}<div class="menu" id="menu"></div></div>
+ <div class="two">${lab("lv","Level",`<select data-i="lv">${opts(LEVELS[s.type],f.lv,"Choose")}</select>`)}${lab("yr","Year taken",`<select data-i="yr">${opts([2026,2025,2024,2023],f.yr,"Choose")}</select>`)}</div></div>
+ <div class="sec g"><h2>Your price</h2>${lab("pr","From S$1 to S$30",`<span class="money">S$<input data-i="pr" type="number" min="1" max="30" inputmode="decimal"></span>`)}</div>
+ <p>${draft.pages.length} pages, listed under ${esc(s.school)}.</p><div class="grid" id="pv"></div><button class="go" id="pub">Publish</button>`;
+ draft.prev.forEach(c=>$("pv").append(c));arrowUp("Edit watermark",()=>editor());
+ const clear=e=>e.closest("label").classList.remove("miss");
+ view.querySelectorAll("[data-i]").forEach(e=>{e.value=f[e.dataset.i];e.oninput=()=>{f[e.dataset.i]=e.value;clear(e)}});
+ const q=$("subq"),menu=$("menu");q.value=f.sub;
+ const show=()=>{const t=q.value.trim().toLowerCase().replace(/^maths/,"math");menu.innerHTML=Object.keys(HUE).sort().filter(x=>x.toLowerCase().includes(t)).map(x=>`<button>${x}</button>`).join("");
+  menu.querySelectorAll("button").forEach(b=>b.onpointerdown=b.onclick=ev=>{ev.preventDefault();f.sub=q.value=b.textContent;menu.innerHTML="";clear(q)})};
+ q.onfocus=()=>{q.select();menu.innerHTML="";if(!f.sub)show()};q.oninput=()=>{f.sub=Object.keys(HUE).find(x=>x.toLowerCase()===q.value.trim().toLowerCase())||"";show()};q.onblur=()=>setTimeout(()=>menu.innerHTML="",200);
+ $("pub").onclick=()=>{const price=+f.pr,bad=["t","sub","lv","yr","pr"].filter(k=>k==="pr"?!(price>=1&&price<=30):k==="t"?f.t.trim().length<3:!f[k]);
+  view.querySelectorAll("label[data-k]").forEach(x=>x.classList.toggle("miss",bad.includes(x.dataset.k)));
+  if(bad.length){view.querySelector("label.miss").scrollIntoView({block:"center"});return toast(bad.length===1?"One thing left to fill in.":bad.length+" things left to fill in.")}
+  const v=document.createElement("div");v.className="veil";v.innerHTML=`<div class="box" role="dialog" aria-modal="true"><h2>One last check</h2><p>These notes are my own work, not copied school materials or textbooks.</p><button class="go" id="yes">Yes, publish</button><button class="go ghost" id="no">Not yet</button></div>`;document.body.append(v);
+  $("no").onclick=()=>v.remove();$("yes").onclick=()=>{v.remove();notes.unshift({id:nid++,mine:true,school:s.school,seller:s.name.trim(),title:f.t.trim(),desc:f.d.trim(),sub:f.sub,level:f.lv,year:+f.yr,price,pages:draft.pages.length,prev:draft.prev,reviews:[]});save();confetti();tab("Sell")}};scrollTo(0,0)};
+render();
+</script>
+<style>
+:root{--fill:#2f3edb12;--lift:0 .4rem 1.4rem #2f3edb1a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--fill:#98a2ff1f;--lift:0 .4rem 1.4rem #0006}}
+:root[data-theme=dark]{--fill:#98a2ff1f;--lift:0 .4rem 1.4rem #0006}
+.item,.card,.stat,.step,.facts span,.rvw,.rate,.school,#irlp{border:0!important;box-shadow:var(--lift)}
+.chip,.pills button,.seg{border:0!important;background:var(--fill)}
+.chip[aria-pressed=true],.pills button[aria-pressed=true]{background:var(--blue)}
+input:not([type=range]):not([type=checkbox]):not([type=file]),textarea,select{border:2px solid transparent!important;background-color:var(--fill)!important;box-shadow:none}
+input:not([type=range]):not([type=checkbox]):focus,textarea:focus,select:focus{border-color:var(--blue)!important;outline:0!important}
+.note,.blank,.drop{border:0!important;background:var(--fill)}
+nav{border:0!important;box-shadow:0 -.3rem 1.2rem #2f3edb14}.tile img{border:0}
+.sec,.sec.y,.sec.g{background:none;padding:0;margin-bottom:1.8rem}
+.sec h2{display:inline-block;background:linear-gradient(transparent 62%,#ffd23f 62%,#ffd23f 92%,transparent 92%);font-size:1.25rem}
+.sec .miss input,.sec .miss select,.sec .miss textarea{border-color:#d32f2f!important}
+.money{color:var(--blue)}
+.n3 header{background:#1d1b3a}
+</style>
+<style>
+.facts{grid-template-columns:1fr 1fr}
+.drop{position:relative;padding:4rem 1.25rem!important;border:3px dashed var(--blue)!important;border-radius:2rem!important;background:var(--fill)!important;transition:transform .2s,background .2s}
+.drop:hover,.drop.over{transform:scale(1.02);background:#ffd23f40!important}.drop b{font-size:1.7rem;line-height:1.2;margin-bottom:.4rem}.drop span{font-size:1.1rem;padding:.9rem 2rem;box-shadow:var(--lift);margin-top:1.5rem}
+.drop svg{display:block;margin:0 auto 1.2rem;width:6rem;height:6rem;animation:float 3.5s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.drop svg{animation:none}}
+</style>
+<script>
+const listingNoHead=listing;
+listing=n=>{listingNoHead(n);const pv=$("pv");if(pv)pv.insertAdjacentHTML("beforebegin",'<h2 style="margin-bottom:0">Preview</h2>')};
+const plainUpload=upload;
+upload=()=>{plainUpload();const d=view.querySelector(".drop"),f=$("f");
+ d.insertAdjacentHTML("afterbegin",'<svg viewBox="0 0 96 96" aria-hidden="true"><rect x="14" y="16" width="48" height="62" rx="8" fill="#ffd23f" transform="rotate(-10 38 47)"/><rect x="30" y="14" width="50" height="66" rx="8" fill="#fff" stroke="#2f3edb" stroke-width="3"/><path d="M55 62V34M43 45l12-12 12 12" fill="none" stroke="#2f3edb" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+ d.ondragover=e=>{e.preventDefault();d.classList.add("over")};d.ondragleave=()=>d.classList.remove("over");
+ d.ondrop=e=>{e.preventDefault();d.classList.remove("over");if(!e.dataTransfer.files.length)return;f.files=e.dataTransfer.files;f.dispatchEvent(new Event("change"))}};
+render();
+</script>
+<style>#res .blank{border:3px dashed var(--blue)!important;background:none;padding:3.5rem 1.25rem}</style>
+</body>
+</html>
