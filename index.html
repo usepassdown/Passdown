@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Passdown</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf8f2;--ink:#1d1b3a;--line:#e7e1d5;--blue:#2f3edb;--sun:#ffd23f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:28rem;margin:auto;padding:1.25rem 1.25rem 6rem}h1{font-size:1.9rem;line-height:1.15}
+input,select,button{font:inherit;width:100%;padding:.8rem 1rem;margin:.3rem 0;border-radius:.8rem;border:2px solid var(--line);background:#fff;color:var(--ink)}
+button{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:800;cursor:pointer}
+button.alt{background:#fff;color:var(--blue)}
+.card{background:#fff;border:2px solid var(--line);border-radius:1.1rem;padding:1rem;margin:.7rem 0}
+.hero{background:var(--blue);color:#fff;border-radius:1.5rem;padding:1.5rem;box-shadow:.4rem .4rem 0 var(--sun)}.hero b{display:block;font-size:3rem;line-height:1.2}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}.tiles b{display:block;font-size:1.8rem}
+.bars{display:flex;gap:.4rem;align-items:flex-end;height:7rem}.bars div{flex:1;text-align:center;font-size:.75rem}.bars i{display:block;background:var(--sun);border-radius:.4rem .4rem 0 0;min-height:3px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:.4rem;padding:.5rem;background:#fff;border-top:2px solid var(--line)}nav button{margin:0;padding:.6rem}
+#msg{position:fixed;top:.5rem;left:1rem;right:1rem;background:var(--ink);color:#fff;padding:.7rem 1rem;border-radius:.8rem}#msg:empty{display:none}
+</style></head><body><div id="msg" role="status"></div><main id="v"></main><nav id="nav" hidden></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const $=i=>document.getElementById(i),v=$("v"),db=supabase.createClient(CONFIG.url,CONFIG.key);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const say=t=>{$("msg").textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$("msg").textContent="",5000)};
+const run=async q=>{const{data,error}=await q;if(error){say(error.message);throw error}return data};
+const on=(sel,f)=>v.querySelectorAll(sel).forEach(e=>e.onclick=()=>f(e));
+const options=(a,first)=>`<option value="">${first}</option>`+a.map(x=>`<option>${esc(x)}</option>`).join("");
+let me,admin,geo;
+function login(){$("nav").hidden=true;v.innerHTML=`<h1>Notes from people who sat where you sit</h1><input id="em" type="email" placeholder="Your school email"><button id="go">Email me a code</button>`;
+ $("go").onclick=async()=>{const email=$("em").value.trim().toLowerCase();
+  if(!/[@.](edu|edu\.[a-z]{2}|ac\.[a-z]{2})$/.test(email)&&!CONFIG.testEmails.includes(email))return say("Use your school email.");
+  $("go").disabled=true;try{await run(db.auth.signInWithOtp({email}));code(email)}finally{if($("go"))$("go").disabled=false}}}
+function code(email){v.innerHTML=`<h1>Check your inbox</h1><p>Enter the code sent to ${esc(email)}.</p><input id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="8"><button id="go">Verify</button><button class="alt" id="bk">Change email or resend</button>`;
+ $("bk").onclick=login;$("go").onclick=async()=>{await run(db.auth.verifyOtp({email,token:$("c").value.trim(),type:"email"}));start()}}
+async function start(){const{data:{session}}=await db.auth.getSession();if(!session)return login();
+ admin=await run(db.rpc("is_admin"));
+ me=await run(db.from("profiles").select("*,schools(name,country)").eq("id",session.user.id).maybeSingle());
+ if(!me)return setup(session.user.id);
+ $("nav").hidden=false;const tabs={Home:home,Sell:dash,...(admin?{Admin:adminPage}:{}),"Log out":async()=>{await db.auth.signOut();location.reload()}};
+ $("nav").innerHTML="";for(const[k,f]of Object.entries(tabs)){const b=document.createElement("button");b.className="alt";b.textContent=k;b.onclick=f;$("nav").append(b)}home()}
+async function countries(){geo=geo||(await(await fetch("https://countriesnow.space/api/v0.1/countries/states")).json()).data;return geo}
+async function setup(id){let school;await countries();
+ v.innerHTML=`<h1>Where do you study?</h1><select id="co">${options(geo.map(c=>c.name),"Country")}</select><select id="st" hidden></select>
+ <input id="q" placeholder="Search your school"><div id="res"></div><p id="picked"></p><button class="alt" id="add">My school isn't listed, request it</button>
+ <input id="lv" placeholder="Year or level, e.g. JC1"><input id="nm" placeholder="Name shown to others"><button id="go">Finish</button>`;
+ const reset=()=>{school=null;$("picked").textContent="";$("res").innerHTML="";$("q").value=""};
+ $("co").onchange=()=>{const st=(geo.find(c=>c.name===$("co").value)||{states:[]}).states;$("st").hidden=!st.length;$("st").innerHTML=options(st.map(s=>s.name),"State or region");reset()};
+ $("st").onchange=reset;
+ $("q").oninput=async()=>{const q=$("q").value.trim();if(!$("co").value||q.length<2)return;
+  let r=db.from("schools").select("id,name").eq("country",$("co").value).eq("approved",true).ilike("name",`%${q}%`).limit(20);
+  if($("st").value)r=r.in("state",[$("st").value,""]);const rows=await run(r);if(q!==$("q").value.trim())return;
+  $("res").innerHTML=rows.map(x=>`<button class="alt" data-id="${x.id}">${esc(x.name)}</button>`).join("")||"<p>No match.</p>";
+  on("[data-id]",e=>{school=+e.dataset.id;$("picked").textContent="Selected: "+e.textContent;$("res").innerHTML=""})};
+ $("add").onclick=async()=>{const name=$("q").value.trim();if(!$("co").value||name.length<3)return say("Pick a country and type the full school name.");
+  await run(db.from("schools").insert({name,country:$("co").value,state:$("st").value,approved:false}));say("Requested. We'll review it.")};
+ $("go").onclick=async()=>{if(!school||!$("lv").value.trim()||$("nm").value.trim().length<2)return say("Pick a school and fill in both fields.");
+  await run(db.from("profiles").insert({id,school_id:school,level:$("lv").value.trim(),name:$("nm").value.trim()}));start()}}
+async function home(){const rows=await run(db.from("listings").select("*,profiles(name,level)").eq("school_id",me.school_id).eq("removed",false).order("created_at",{ascending:false}));
+ v.innerHTML=`<h1>${esc(me.schools.name)}</h1>`+(rows.map(n=>`<div class="card"><b>${esc(n.title)}</b><br>${esc(n.subject)}, S$${n.price}<br><small>${esc(n.profiles.name)}, ${esc(n.profiles.level)}</small><button class="alt" data-r="${n.id}">Report</button></div>`).join("")||"<p>No notes here yet. Be the first to sell some.</p>");
+ on("[data-r]",e=>{e.outerHTML=`<select id="why${e.dataset.r}">${options(["Copied school materials or textbook","Not as described","Something else"],"Why are you reporting it?")}</select>`;
+  $("why"+e.dataset.r).onchange=async x=>{await run(db.from("reports").insert({listing_id:+e.dataset.r,reason:x.target.value}));x.target.disabled=true;say("Report sent.")}})}
+async function dash(){const rows=await run(db.from("listings").select("*").eq("seller",me.id));
+ const sales=rows.length?await run(db.from("sales").select("*").in("listing_id",rows.map(r=>r.id))):[];
+ const sum=a=>a.reduce((t,x)=>t+Number(x.amount),0);
+ const days=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*864e5);return{l:d.toLocaleDateString("en",{weekday:"short"}),t:sum(sales.filter(x=>new Date(x.created_at).toDateString()===d.toDateString()))}});
+ const max=Math.max(1,...days.map(d=>d.t));
+ v.innerHTML=`<h1>Your shop</h1><div class="hero">Total earnings<b>S$${sum(sales).toFixed(2)}</b></div><div class="tiles"><div class="card">Sales<b>${sales.length}</b></div><div class="card">Live listings<b>${rows.filter(r=>!r.removed).length}</b></div></div>
+ <div class="card">Last 7 days<div class="bars">${days.map(d=>`<div><i style="height:${d.t/max*5}rem"></i>${d.l}</div>`).join("")}</div></div>
+ ${rows.map(r=>`<div class="card"><b>${esc(r.title)}</b><br>S$${r.price}, ${sales.filter(x=>x.listing_id===r.id).length} sold${r.removed?", removed by admin":""}</div>`).join("")}
+ <h2>New listing</h2><input id="t" placeholder="Title" maxlength="60"><input id="su" placeholder="Subject"><input id="pr" type="number" min="1" max="30" placeholder="Price, S$1 to 30"><label><input type="checkbox" id="ow" style="width:auto"> These notes are my own work</label><button id="pub">Publish</button>`;
+ $("pub").onclick=async()=>{if(!$("ow").checked||!$("su").value.trim())return say("Add a subject and confirm it's your own work.");
+  await run(db.from("listings").insert({school_id:me.school_id,title:$("t").value.trim(),subject:$("su").value.trim(),price:+$("pr").value}));dash()}}
+async function adminPage(){const reps=await run(db.from("reports").select("*,listings(title)").eq("status","open"));
+ const asks=await run(db.from("schools").select("*").eq("approved",false));await countries();
+ v.innerHTML=`<h1>Admin</h1><h2>Reports</h2>${reps.map(r=>`<div class="card"><b>${esc(r.listings.title)}</b><br>${esc(r.reason)}<button data-rm="${r.id}">Remove listing</button><button class="alt" data-ok="${r.id}">Dismiss</button></div>`).join("")||"<p>No open reports.</p>"}
+ <h2>School requests</h2>${asks.map(a=>`<div class="card">${esc(a.name)}, ${esc(a.country)}<button data-ap="${a.id}">Approve</button></div>`).join("")||"<p>None.</p>"}
+ <h2>Import real schools</h2><select id="co">${options(geo.map(c=>c.name),"Country")}</select><button id="im">Import</button>`;
+ const close=async(id,status)=>{await run(db.from("reports").update({status}).eq("id",id));adminPage()};
+ on("[data-ok]",e=>close(e.dataset.ok,"dismissed"));
+ on("[data-rm]",async e=>{const r=reps.find(x=>x.id==e.dataset.rm);await run(db.from("listings").update({removed:true}).eq("id",r.listing_id));close(r.id,"removed")});
+ on("[data-ap]",async e=>{await run(db.from("schools").update({approved:true}).eq("id",e.dataset.ap));adminPage()});
+ $("im").onclick=async()=>{const country=$("co").value;if(!country)return;say("Importing…");
+  try{const uni=await(await fetch("https://raw.githubusercontent.com/Hipo/university-domains-list/master/world_universities_and_domains.json")).json();
+   let list=uni.filter(u=>u.country===country).map(u=>({name:u.name,country,state:u["state-province"]||""}));
+   if(country==="Singapore"){const j=await(await fetch("https://data.gov.sg/api/action/datastore_search?resource_id=d_688b934f82c1059ed0a6993d2a829089&limit=1000")).json();
+    list=list.concat(j.result.records.map(r=>({name:r.school_name.toLowerCase().replace(/(^|[\s(.'-])\w/g,m=>m.toUpperCase()).replace(/'S\b/g,"'s"),country,state:""})))}
+   for(let i=0;i<list.length;i+=500)await run(db.from("schools").upsert(list.slice(i,i+500),{onConflict:"name,country",ignoreDuplicates:true}));
+   say(`Imported ${list.length} schools.`)}catch(e){say("Import failed: "+e.message)}}}
+start().catch(e=>say(e.message));
+</script></body></html>
