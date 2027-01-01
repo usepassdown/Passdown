@@ -209,7 +209,7 @@ const DEF={size:7,rot:-35,op:30,rep:true,x:.5,y:.5};
 function listing(n){
  const own=n.mine,has=lib.includes(n);
  if(!n.prev)n.prev=[1,2].map(i=>mark(page(n,i),DEF,"PREVIEW • "+n.seller));
- view.innerHTML=`<button class="back" id="bk">Back to notes</button><br>${tag(n)}<h1>${esc(n.title)}</h1><div class="who"><i>${esc(n.seller[0])}</i><div><b>${esc(n.seller)}</b><small>Seller</small></div></div><div class="facts"><span><small>Subject</small><b>${n.sub}</b></span><span><small>Level</small><b>${n.level}</b></span><span><small>Took it in</small><b>${n.year}</b></span><span><small>Pages</small><b>${n.pages}</b></span></div>${n.desc?`<h2>About these notes</h2><p>${esc(n.desc)}</p>`:""}<div class="grid" id="pv"></div>
+ view.innerHTML=`<button class="back" id="bk">Back to notes</button><br>${tag(n)}<h1>${esc(n.title)}</h1><div class="who"><i>${esc(n.seller[0])}</i><div><b>${esc(n.seller)}</b><small>${users[n.owner]?.username?"@"+users[n.owner].username:"Seller"}</small></div></div><div class="facts"><span><small>Subject</small><b>${n.sub}</b></span><span><small>Level</small><b>${n.level}</b></span><span><small>Took it in</small><b>${n.year}</b></span><span><small>Pages</small><b>${n.pages}</b></span></div>${n.desc?`<h2>About these notes</h2><p>${esc(n.desc)}</p>`:""}<div class="grid" id="pv"></div>
  ${own?`<button class="go" disabled>Buy for S$${n.price}</button>`:`<button class="go" id="buy">${has?"Open in My Library":"Buy for S$"+n.price}</button>`}<div id="pay"></div>
  <h2>Reviews from verified buyers</h2><div id="revs">${revList(n)}</div>
  ${has&&!n.reviewed?`<select id="rs">${[5,4,3,2,1].map(x=>`<option value="${x}">${x} stars</option>`).join("")}</select><textarea id="rt" placeholder="What helped?"></textarea><button class="link" id="rv">Post review</button><br>`:""}
@@ -239,7 +239,7 @@ function pick(){view.innerHTML=`<h1>Pick 2 preview pages</h1><p>Buyers see only 
  draft.pages.forEach((c,i)=>{const b=document.createElement("button");b.setAttribute("aria-pressed",draft.pick.includes(i));b.append(c,`Page ${i+1}`);
   b.onclick=()=>{const p=draft.pick,at=p.indexOf(i);if(at>-1)p.splice(at,1);else if(p.length<2)p.push(i);b.setAttribute("aria-pressed",p.includes(i));ready()};$("th").append(b)});
  $("nx").onclick=editor;ready();scrollTo(0,0)}
-function editor(){const w=draft.w,label="PREVIEW • "+s.name.trim();
+function editor(){const w=draft.w,label="PREVIEW • @"+(s.username||s.name.trim());
  view.innerHTML=`<h1>Watermark your preview</h1><p>This is what buyers see. Drag on a page to move the mark.</p><div class="grid" id="pv"></div>
  ${[["size","Size",5,14],["rot","Angle",-90,90],["op","Opacity",20,70]].map(([k,l,a,b])=>`<label>${l}<input type="range" data-k="${k}" min="${a}" max="${b}" value="${w[k]}"></label>`).join("")}
  <label class="row"><input type="checkbox" id="rep" ${w.rep?"checked":""}> Repeat across the page</label><button class="go" id="nx">Add listing details</button><button class="link" id="bk">Change pages</button>`;
@@ -303,7 +303,7 @@ render();
 email=signupEmail;
 let users={},store,requests=[],mode="signup";
 const dbp=new Promise(res=>{try{indexedDB.deleteDatabase("passdown");const r=indexedDB.open("passdown-demo",1);r.onupgradeneeded=()=>r.result.createObjectStore("k");r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
-function save(){if(s.step===4&&s.email){users[s.email]={bio:users[s.email]?.bio,pw:s.pw||users[s.email]?.pw,school:s.school,type:s.type,level:s.level,name:s.name};
+function save(){if(s.step===4&&s.email){users[s.email]={username:s.username||users[s.email]?.username,bio:users[s.email]?.bio,pw:s.pw||users[s.email]?.pw,school:s.school,type:s.type,level:s.level,name:s.name};
   notes.forEach(n=>{if(n.mine&&!n.owner){n.owner=s.email;n.bytes=draft.bytes;n.buyers=[]}if(n.reviewed&&!n.reviewers.includes(s.email))n.reviewers.push(s.email)});
   lib.forEach(n=>{if(!n.buyers.includes(s.email)){n.buyers.push(s.email);sales.push(n)}})}
  if(!store)return;
@@ -411,15 +411,16 @@ if(matchMedia("(pointer:fine) and (prefers-reduced-motion:no-preference)").match
 <script>
 Object.assign(HUE,{Science:170,Geography:90,Literature:320,Accounting:60,Art:350,Music:250,Psychology:290});
 email=v=>{const inn=mode==="login";
- v.innerHTML=`<h1>${inn?"Welcome back":"Create your account"}</h1><p>Use your school email.</p><label for="em">School email</label><input id="em" type="email" autocomplete="email">
+ v.innerHTML=`<h1>${inn?"Welcome back":"Create your account"}</h1><p>Use your school email.</p><label for="em">${inn?"School email or username":"School email"}</label><input id="em" type="${inn?"text":"email"}" autocomplete="${inn?"username":"email"}" autocapitalize="none">
  <label for="pw">Password</label><input id="pw" type="password" autocomplete="${inn?"current-password":"new-password"}" placeholder="${inn?"Your password":"At least 8 characters"}">
  <div class="err" id="err" role="alert"></div><button class="go" id="next">${inn?"Log in":"Sign up"}</button><button class="link" id="sw">${inn?"New here? Sign up":"Have an account? Log in"}</button>`;
- const submit=async()=>{const e=$("em").value.trim().toLowerCase(),err=$("err"),word=$("pw").value;
+ const submit=async()=>{let e=$("em").value.trim().toLowerCase();const err=$("err"),word=$("pw").value;
+  if(inn&&!e.replace(/^@/,"").includes("@")){const found=Object.keys(users).find(k=>users[k].username===e.replace(/^@/,""));if(!found)return err.textContent="No account with that username.";e=found}
   if(!/^[^\s@]+@[^\s@]+$/.test(e)||!/[@.](edu|edu\.[a-z]{2}|ac\.[a-z]{2})$/.test(e))return err.textContent="Enter a school email address.";
   if(word.length<8)return err.textContent="Passwords need at least 8 characters.";
   const pw=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(e+":"+word)))).join(".");
-  if(inn){if(users[e]?.pw&&users[e].pw!==pw)return err.textContent="That password is wrong.";if(!users[e])return err.textContent="No account with that email yet. Sign up first.";Object.assign(s,users[e],{email:e,pw:users[e].pw||pw});go(4)}
-  else{if(users[e])return err.textContent="You already have an account. Log in instead.";Object.assign(s,{email:e,pw,name:"",level:"",school:null});go(2)}};
+  if(inn){if(users[e]?.pw&&users[e].pw!==pw)return err.textContent="That password is wrong.";if(!users[e])return err.textContent="No account with that email yet. Sign up first.";Object.assign(s,{username:""},users[e],{email:e,pw:users[e].pw||pw});go(4)}
+  else{if(users[e])return err.textContent="You already have an account. Log in instead.";Object.assign(s,{email:e,pw,username:"",name:"",level:"",school:null});go(2)}};
  $("next").onclick=submit;$("pw").onkeydown=$("em").onkeydown=x=>{if(x.key==="Enter")submit()};$("sw").onclick=()=>{mode=inn?"signup":"login";render()}};
 const listingBase=listing;
 listing=n=>{listingBase(n);if(n.mine||lib.includes(n))return;
@@ -432,7 +433,7 @@ const dashBase=dash;
 dash=()=>{dashBase();
  const rows=requests.map(r=>({r,n:notes.find(n=>n.id===r.id),u:users[r.buyer]||{}})).filter(({r,n})=>n&&n.mine&&r.status!=="declined"&&(r.status==="paid"||!n.buyers.includes(r.buyer)));
  const count=t=>rows.filter(x=>x.r.status===t).length,btn=(i,a,t)=>`<button class="link" data-i="${i}" data-a="${a}">${t}</button>`;
- view.querySelector(".grid").insertAdjacentHTML("afterend",`<h2>Pay in person</h2><p>${count("pending")} to answer, ${count("accepted")} still to pay.</p>${rows.map(({r,n,u},i)=>`<div class="item"><b>${esc(u.name||r.buyer)}</b><br><small>${esc(r.buyer)}${u.level?", "+esc(u.level):""}</small><br>${esc(n.title)}, S$${n.price}<br>${r.status==="pending"?btn(i,"accepted","Accept")+" &nbsp; "+btn(i,"declined","Decline"):r.status==="accepted"?btn(i,"paid","Mark as paid"):"Paid"}</div>`).join("")||"<p>No requests yet.</p>"}`);
+ view.querySelector(".grid").insertAdjacentHTML("afterend",`<h2>Pay in person</h2><p>${count("pending")} to answer, ${count("accepted")} still to pay.</p>${rows.map(({r,n,u},i)=>`<div class="item"><b>${esc(u.name||r.buyer)}</b>${u.username?" @"+u.username:""}<br><small>${esc(r.buyer)}${u.level?", "+esc(u.level):""}</small><br>${esc(n.title)}, S$${n.price}<br>${r.status==="pending"?btn(i,"accepted","Accept")+" &nbsp; "+btn(i,"declined","Decline"):r.status==="accepted"?btn(i,"paid","Mark as paid"):"Paid"}</div>`).join("")||"<p>No requests yet.</p>"}`);
  on("[data-a]",e=>{const{r,n}=rows[e.dataset.i],a=e.dataset.a;
   if(a==="paid"){if(!e.dataset.sure){e.dataset.sure=1;e.textContent="Tap again to confirm you got the money";return}n.buyers.push(r.buyer);sales.push(n);confetti()}
   r.status=a;dash()})};
@@ -451,7 +452,7 @@ render();
 #f{position:absolute;opacity:0;width:1px;height:1px}#f:focus-visible+*,.drop:focus-within{outline:3px solid var(--blue)}
 </style>
 <script>
-card=(n,extra="")=>`<button class="item tile" data-id="${n.id}"><img alt="Preview page" src="${n.prev[0].src||n.prev[0].toDataURL()}"><div>${tag(n)}<b>${esc(n.title)}</b><span class="price">S$${n.price}</span><br><small>${esc(n.seller)}, ${n.level}<br>${extra}</small></div></button>`;
+card=(n,extra="")=>`<button class="item tile" data-id="${n.id}"><img alt="Preview page" src="${n.prev[0].src||n.prev[0].toDataURL()}"><div>${tag(n)}<b>${esc(n.title)}</b><span class="price">S$${n.price}</span><br><small>${users[n.owner]?.username?"@"+users[n.owner].username:esc(n.seller)}, ${n.level}<br>${extra}</small></div></button>`;
 home=()=>{const all=Object.values(SCHOOLS).flat().map(x=>x[0]).filter(x=>x!==s.school);
  const pool=notes.filter(n=>!n.removed&&(browse?others.includes(n.school):n.school===s.school)).sort((a,b)=>avg(b)-avg(a));
  const uniq=k=>[...new Set(pool.map(n=>n[k]))];
@@ -473,7 +474,7 @@ dash=()=>{const mine=notes.filter(n=>n.mine&&!n.removed),sold=sales.filter(x=>x.
  <button class="big" id="irlp" style="background:var(--card);color:var(--ink);border:2px solid var(--line)"><i>${open}</i><span><b>Pay in person</b>${myRequests().filter(x=>x.r.status!=="paid").map(x=>esc(x.u.name||x.r.buyer)+(x.r.status==="pending"?" wants to buy":" still to pay")).join("<br>")||"No new requests"}</span></button></div></div><div><h2>Your listings</h2>${mine.length?`<div class="shelf">${mine.map(n=>card(n,sold.filter(x=>x===n).length+" sold")).join("")}</div>`:`<div class="blank">Nothing listed yet. Your juniors are waiting.</div>`}</div></div>`;
  $("up").onclick=()=>upload();$("irlp").onclick=()=>inPerson();on(".item[data-id]",e=>{listing(notes.find(n=>n.id==e.dataset.id));$("bk").textContent="Back to your shop";$("bk").onclick=dash})};
 function inPerson(){const rows=myRequests(),btn=(i,a,t,c="chip")=>`<button class="${c}" data-i="${i}" data-a="${a}">${t}</button>`;
- view.innerHTML=`<button class="back" id="bk">Back to your shop</button><h1>Pay in person</h1>${rows.map(({r,n,u},i)=>`<div class="item"><b>${esc(u.name||r.buyer)}</b><br><small>${esc(r.buyer)}</small><br>${esc(n.title)}, S$${n.price}<div class="chips" style="margin:.6rem 0 0">${r.status==="pending"?btn(i,"accepted","Accept")+btn(i,"declined","Decline"):r.status==="accepted"?btn(i,"paid","Mark as paid"):"<b>Paid</b>"}</div></div>`).join("")||`<div class="blank">No requests yet.</div>`}`;
+ view.innerHTML=`<button class="back" id="bk">Back to your shop</button><h1>Pay in person</h1>${rows.map(({r,n,u},i)=>`<div class="item"><b>${esc(u.name||r.buyer)}</b>${u.username?" @"+u.username:""}<br><small>${esc(r.buyer)}</small><br>${esc(n.title)}, S$${n.price}<div class="chips" style="margin:.6rem 0 0">${r.status==="pending"?btn(i,"accepted","Accept")+btn(i,"declined","Decline"):r.status==="accepted"?btn(i,"paid","Mark as paid"):"<b>Paid</b>"}</div></div>`).join("")||`<div class="blank">No requests yet.</div>`}`;
  $("bk").onclick=dash;on("[data-a]",e=>{const{r,n}=rows[e.dataset.i],a=e.dataset.a;
   if(a==="paid"){if(!e.dataset.sure){e.dataset.sure=1;e.textContent="Tap again to confirm you got the money";return}n.buyers.push(r.buyer);sales.push(n);confetti()}
   r.status=a;inPerson()});scrollTo(0,0)}
@@ -738,7 +739,7 @@ f.querySelectorAll("[data-doc]").forEach(b=>b.onclick=()=>{const k=b.dataset.doc
 (()=>{let logout;
 function profilePage(){const u=users[s.email]||(users[s.email]={}),mine=notes.filter(n=>n.mine&&!n.removed);
  [...$("tabs").children].forEach(b=>b.className=b.id==="out"?"on":"");
- view.innerHTML=`<div class="me"><i>${esc((s.name[0]||"?").toUpperCase())}</i><h1>${esc(s.name)}</h1>${esc(s.level)}, ${esc(s.school)}</div>
+ view.innerHTML=`<div class="me"><i>${esc((s.name[0]||"?").toUpperCase())}</i><h1>${esc(s.name)}</h1>@${esc(s.username||"")}<br>${esc(s.level)}, ${esc(s.school)}</div>
  <div class="about"><label for="bio">About me</label><textarea id="bio" rows="3" maxlength="160" placeholder="Say a little about yourself"></textarea><button class="link" id="bios">Save description</button></div>
  <h2>Notes you created (${mine.length})</h2>${mine.length?`<div class="shelf">${mine.map(n=>card(n)).join("")}</div>`:"<p>No notes yet.</p>"}<button class="go" id="logout">Log out</button>`;
  $("bio").value=u.bio||"";$("bios").onclick=()=>{u.bio=$("bio").value.trim();save();$("bios").textContent="Saved"};
@@ -791,5 +792,17 @@ body .logo{display:inline-flex;align-items:center;gap:.55rem;background:none;tex
 body .logo:before{content:"P";display:grid;place-items:center;width:1.9rem;height:2.2rem;border-radius:.45rem .9rem .45rem .45rem;background:#f2c6d2;color:#3d2b3a;box-shadow:.28rem .28rem 0 #d3c2ef;rotate:-6deg;letter-spacing:0;font-size:1.25rem}
 </style>
 <style>:root{color-scheme:only light}</style>
+<script>
+const handleProblem=u=>!/^[a-z0-9_]{3,20}$/.test(u)?"Use 3 to 20 letters, numbers or underscores.":Object.entries(users).some(([k,x])=>k!==s.email&&x.username===u)?"That username is taken.":"";
+const userField='<label for="un">Username</label><input id="un" maxlength="20" autocapitalize="none" autocomplete="off" placeholder="johndoe"><div class="err" id="unerr" role="alert"></div>';
+const levelBase=level;
+level=v=>{levelBase(v);const next=$("next"),finish=next.onclick;next.insertAdjacentHTML("beforebegin",userField);$("un").value=s.username||"";
+ next.onclick=()=>{const u=$("un").value.trim().toLowerCase(),bad=handleProblem(u);if(bad)return $("unerr").textContent=bad;s.username=u;finish()}};
+const enterNamed=done;
+done=v=>{if(s.username||users[s.email]?.username){s.username=s.username||users[s.email].username;return enterNamed(v)}
+ v.innerHTML=`<h1>Pick a username</h1><p>It shows on your listings and profile.</p>${userField}<button class="go" id="next">Continue</button>`;
+ $("next").onclick=()=>{const u=$("un").value.trim().toLowerCase(),bad=handleProblem(u);if(bad)return $("unerr").textContent=bad;s.username=u;enterNamed(v);save()}};
+render();
+</script>
 </body>
 </html>
